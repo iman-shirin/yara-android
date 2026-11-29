@@ -190,6 +190,14 @@ class MainActivity : ComponentActivity() {
                     var showHistory by remember { mutableStateOf(false) }
                     val listState = rememberLazyListState()
 
+                    // Keep the newest chat item visible after sending, receiving, or restoring messages.
+                    LaunchedEffect(activeConversationId, lines.size, showConversation) {
+                        val visibleCount = minOf(lines.size, 30)
+                        if (showConversation && visibleCount > 0) {
+                            listState.animateScrollToItem(visibleCount - 1)
+                        }
+                    }
+
                     Scaffold(
                         containerColor = Color(0xFF0C1020),
                         topBar = {
