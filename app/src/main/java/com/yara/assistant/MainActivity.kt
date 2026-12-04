@@ -47,10 +47,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.sin
-
-data class ChatLine(val role: String, val content: String)
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { YaraPreferences(this) }
@@ -72,7 +68,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
-            val saved = runCatching { store.load() }.getOrDefault(emptyList())
+            val loadResult = runCatching { store.load() }
+            val saved = loadResult.getOrDefault(emptyList())
+            val initialStorageError = loadResult.exceptionOrNull()?.let {
+                "تاریخچه خوانده نشد؛ برای حفظ داده‌های قبلی، ذخیرهٔ تاریخچه متوقف شده است."
+            }
             setContent {
                 MaterialTheme(
                     colorScheme = darkColorScheme(
@@ -83,13 +83,13 @@ class MainActivity : ComponentActivity() {
                     )
                 ) {
                     var lines by remember { mutableStateOf(saved) }
+                    var chatStorageError by remember { mutableStateOf(initialStorageError) }
                     var input by remember { mutableStateOf("") }
                     var busy by remember { mutableStateOf(false) }
                     val context = LocalContext.current
                     val voice = remember { YaraVoice(context) }
                     var listening by remember { mutableStateOf(false) }
                     var speaking by remember { mutableStateOf(false) }
-                    var mouthLevel by remember { mutableStateOf(0f) }
                     var voiceError by remember { mutableStateOf<String?>(null) }
                     var voiceStatus by remember { mutableStateOf("") }
                     var voiceOutput by remember { mutableStateOf(true) }
@@ -111,7 +111,10 @@ class MainActivity : ComponentActivity() {
                                 "مجوز اعلان داده نشد؛ یادآوری ثبت نشد. از تنظیمات اندروید مجوز اعلان یارا را فعال کن."
                             }
                             lines = lines + ChatLine("assistant", reminderReply)
-                            lifecycleScope.launch { runCatching { store.save(lines) } }
+                            lifecycleScope.launch {
+                                runCatching { store.save(lines) }
+                                    .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
+                            }
                         }
                     }
                     val microphonePermission = rememberLauncherForActivityResult(
@@ -133,12 +136,18 @@ class MainActivity : ComponentActivity() {
                         voice.onStatus = { message -> runOnUiThread { voiceStatus = message } }
                         voice.onListeningChanged = { value -> runOnUiThread { listening = value } }
                         voice.onSpeakingChanged = { value -> runOnUiThread { speaking = value } }
-                        voice.onMouthLevel = { level -> runOnUiThread { mouthLevel = level } }
                         onDispose { voice.release() }
                     }
                     var showSettings by remember { mutableStateOf(false) }
                     var showConversation by remember { mutableStateOf(saved.isNotEmpty()) }
                     val listState = rememberLazyListState()
+
+                    LaunchedEffect(lines.size, showConversation) {
+                        val visibleCount = minOf(lines.size, 30)
+                        if (showConversation && visibleCount > 0) {
+                            listState.animateScrollToItem(visibleCount - 1)
+                        }
+                    }
 
                     Scaffold(
                         containerColor = Color(0xFF0C1020),
@@ -186,7 +195,7 @@ class MainActivity : ComponentActivity() {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    YaraAvatar(isSpeaking = speaking, mouthLevel = mouthLevel, hasConversation = showConversation, modifier = Modifier.size(238.dp))
+                                    YaraAvatar(modifier = Modifier.size(238.dp))
                                     Spacer(Modifier.height(12.dp))
                                     Text(
                                         when { busy -> "در حال فکر کردن…" ; showConversation -> "من اینجا هستم" ; else -> "سلام، من یارا هستم" },
@@ -275,6 +284,7 @@ class MainActivity : ComponentActivity() {
                                         busy = true
                                         lifecycleScope.launch {
                                             runCatching { store.save(lines) }
+                                                .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
                                             val memoryStore = YaraMemoryStore(context)
                                             val reply = runCatching {
                                                 when (val command = YaraMemoryCommandParser.parse(msg)) {
@@ -370,6 +380,7 @@ class MainActivity : ComponentActivity() {
                                             }.getOrElse { "انجام درخواست ناموفق بود: ${it.message}" }
                                             lines = lines + ChatLine("assistant", reply)
                                             runCatching { store.save(lines) }
+                                                .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
                                             if (voiceOutput && !reply.startsWith("اتصال به مدل برقرار نشد:")) voice.speak(reply)
                                             busy = false
                                         }
@@ -377,6 +388,9 @@ class MainActivity : ComponentActivity() {
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
                                 ) { Text(if (busy) "…" else "ارسال") }
+                            }
+                            if (chatStorageError != null) {
+                                Text(chatStorageError!!, color = Color(0xFFFFC879), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
                             }
                             if (voiceStatus.isNotBlank()) {
                                 Text(voiceStatus, color = Color(0xFF70D9D0), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp))
@@ -443,8 +457,7 @@ private fun QuickPrompts(onSelect: (String) -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun YaraAvatar(isSpeaking: Boolean, mouthLevel: Float, hasConversation: Boolean, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+private fun YaraAvatar(modifier: Modifier = Modifier) {
     val webViewRef = remember { mutableStateOf<WebView?>(null) }
     DisposableEffect(Unit) {
         onDispose {
@@ -461,11 +474,10 @@ private fun YaraAvatar(isSpeaking: Boolean, mouthLevel: Float, hasConversation: 
                 .build()
             WebView(ctx).apply {
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
+                settings.javaScriptEnabled = false
+                settings.domStorageEnabled = false
                 settings.allowFileAccess = false
-                settings.allowContentAccess = true
-                settings.mediaPlaybackRequiresUserGesture = false
+                settings.allowContentAccess = false
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                         assetLoader.shouldInterceptRequest(request.url)
@@ -473,12 +485,6 @@ private fun YaraAvatar(isSpeaking: Boolean, mouthLevel: Float, hasConversation: 
                 webViewRef.value = this
                 loadUrl("https://appassets.androidplatform.net/assets/yara_avatar.html")
             }
-        },
-        update = { view ->
-            view.evaluateJavascript(
-                "window.yaraSetState && window.yaraSetState($isSpeaking, $hasConversation, ${mouthLevel.coerceIn(0f, 1f)})",
-                null
-            )
         }
     )
 }
@@ -494,6 +500,7 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
     var geminiModel by remember { mutableStateOf(initialGemini.model) }
     var geminiKey by remember { mutableStateOf(initialGemini.apiKey) }
     var fallback by remember { mutableStateOf(prefs.fallbackEnabled) }
+    var shareMemories by remember { mutableStateOf(prefs.shareMemoriesWithProviders) }
     var primaryProviderId by remember { mutableStateOf(prefs.primaryProviderId) }
     var error by remember { mutableStateOf("") }
 
@@ -526,16 +533,20 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = fallback, onCheckedChange = { fallback = it })
-                    Text("استفاده از ${if (primaryProviderId == "groq") "Gemini" else "Groq"} هنگام اختلال سرویس اصلی")
+                    Text("انتقال خودکار به ${if (primaryProviderId == "groq") "Gemini" else "Groq"} در خطاهای موقت؛ ممکن است هزینه داشته باشد")
                 }
-                Text("کلیدها به‌صورت رمزنگاری‌شده در Android Keystore نگهداری می‌شوند. کلیدها را در چت یا مخزن کد منتشر نکن.", style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = shareMemories, onCheckedChange = { shareMemories = it })
+                    Text("ارسال حافظهٔ مرتبط به ارائه‌دهندهٔ انتخاب‌شده")
+                }
+                Text("انتقال خودکار روی خطاهای احراز هویت، سهمیه یا محدودیت نرخ انجام نمی‌شود. ارسال حافظه خاموش است مگر آنکه آن را روشن کنی. کلیدها در Android Keystore نگهداری می‌شوند.", style = MaterialTheme.typography.bodySmall)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 runCatching {
-                    prefs.saveProviders(groqBase, groqModel, groqKey, geminiBase, geminiModel, geminiKey, fallback, primaryProviderId)
+                    prefs.saveProviders(groqBase, groqModel, groqKey, geminiBase, geminiModel, geminiKey, fallback, primaryProviderId, shareMemories)
                 }.onSuccess { close() }
                     .onFailure { error = it.message ?: "ذخیره تنظیمات ناموفق بود." }
             }) { Text("ذخیره") }

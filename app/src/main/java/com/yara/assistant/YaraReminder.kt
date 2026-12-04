@@ -93,17 +93,19 @@ class YaraReminderStore(context: Context) : SQLiteOpenHelper(
         require(clean.length in 2..300) { "متن یادآوری باید بین ۲ تا ۳۰۰ نویسه باشد." }
         require(dueAt > System.currentTimeMillis()) { "زمان یادآوری باید در آینده باشد." }
         val id = System.currentTimeMillis()
-        secrets.write("reminder_$id", clean)
-        return try {
-            writableDatabase.execSQL(
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL(
                 "INSERT INTO reminders(id,due_at,active) VALUES(?,?,1)",
                 arrayOf(id, dueAt)
             )
-            id
-        } catch (error: Exception) {
-            secrets.write("reminder_$id", "")
-            throw error
+            secrets.write("reminder_$id", clean)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
+        return id
     }
 
     fun get(id: Long): YaraReminder? {
@@ -112,7 +114,7 @@ class YaraReminderStore(context: Context) : SQLiteOpenHelper(
             arrayOf(id.toString())
         ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return null
         val title = secrets.read("reminder_$id")
-        if (title.isBlank()) return null
+        check(title.isNotBlank()) { "عنوان یادآوری رمزگذاری‌شده قابل‌بازیابی نیست؛ داده حفظ شده است." }
         return YaraReminder(id, title, dueAt)
     }
 
@@ -124,7 +126,8 @@ class YaraReminderStore(context: Context) : SQLiteOpenHelper(
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(0)
                     val title = secrets.read("reminder_$id")
-                    if (title.isNotBlank()) add(YaraReminder(id, title, cursor.getLong(1)))
+                    check(title.isNotBlank()) { "عنوان یادآوری رمزگذاری‌شده قابل‌بازیابی نیست؛ داده حفظ شده است." }
+                    add(YaraReminder(id, title, cursor.getLong(1)))
                 }
             }
         }
