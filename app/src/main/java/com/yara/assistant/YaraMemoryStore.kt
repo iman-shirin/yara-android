@@ -78,12 +78,10 @@ class YaraMemoryStore(context: Context) : SQLiteOpenHelper(
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext() && size < limit.coerceIn(1, 500)) {
-                    val record = runCatching {
-                        YaraMemory(
-                            cursor.getLong(0), decrypt(cursor.getString(1)),
-                            decrypt(cursor.getString(2)), cursor.getInt(3), cursor.getLong(4)
-                        )
-                    }.getOrNull() ?: continue
+                    val record = YaraMemory(
+                        cursor.getLong(0), decrypt(cursor.getString(1)),
+                        decrypt(cursor.getString(2)), cursor.getInt(3), cursor.getLong(4)
+                    )
                     if (project.isNullOrBlank() || record.project == project) add(record)
                 }
             }
@@ -140,16 +138,31 @@ class YaraMemoryStore(context: Context) : SQLiteOpenHelper(
         val parts = value.split(':', limit = 2)
         require(parts.size == 2) { "Encrypted memory record is malformed." }
         val cipher = Cipher.getInstance(TRANSFORMATION)
+        val key = existingKeyOrNull()
+            ?: throw IllegalStateException("کلید حافظه در دسترس نیست؛ داده‌ها حفظ شده و نوشتن متوقف شد.")
         cipher.init(
-            Cipher.DECRYPT_MODE, getOrCreateKey(),
+            Cipher.DECRYPT_MODE, key,
             GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP))
         )
         return String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
+    @Synchronized
     private fun getOrCreateKey(): SecretKey {
+        existingKeyOrNull()?.let { return it }
+        val hasRecords = readableDatabase.rawQuery("SELECT EXISTS(SELECT 1 FROM memories)", null).use {
+            it.moveToFirst() && it.getInt(0) != 0
+        }
+        check(!hasRecords) { "کلید حافظه از دست رفته است؛ برای جلوگیری از حذف داده، نوشتن متوقف شد." }
+        return createKey()
+    }
+
+    private fun existingKeyOrNull(): SecretKey? {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+    }
+
+    private fun createKey(): SecretKey {
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
