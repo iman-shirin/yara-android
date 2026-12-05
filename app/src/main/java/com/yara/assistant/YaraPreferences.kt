@@ -2,7 +2,10 @@ package com.yara.assistant
 
 import android.content.Context
 
-data class ProviderConfig(val id: String, val name: String, val baseUrl: String, val model: String, val apiKey: String)
+data class ProviderConfig(val id: String, val name: String, val baseUrl: String, val model: String, val apiKey: String) {
+    fun isConfigured(): Boolean = if (id == "private") baseUrl.isNotBlank() && model.isNotBlank()
+        else baseUrl.isNotBlank() && model.isNotBlank() && apiKey.isNotBlank()
+ }
 
 class YaraPreferences(context: Context) {
     private val preferences = context.getSharedPreferences("yara_settings", Context.MODE_PRIVATE)
@@ -36,34 +39,75 @@ class YaraPreferences(context: Context) {
         secureSecrets.read("gemini_api_key")
     )
 
-    val fallbackEnabled: Boolean get() = preferences.getBoolean("fallback_enabled", false)
-    val shareMemoriesWithProviders: Boolean get() = preferences.getBoolean("share_memories_with_providers", false)
-    val primaryProviderId: String get() = preferences.getString("primary_provider", "groq")?.takeIf { it == "groq" || it == "gemini" } ?: "groq"
-    val primaryProvider: ProviderConfig get() = YaraProviderRouter.primary(primaryProviderId, groq, gemini)
-    val fallbackProvider: ProviderConfig get() = YaraProviderRouter.fallback(primaryProviderId, groq, gemini)
-    val baseUrl: String get() = groq.baseUrl
-    val model: String get() = groq.model
-    val apiKey: String get() = groq.apiKey
+    val openai: ProviderConfig get() = ProviderConfig(
+        "openai", "OpenAI",
+        preferences.getString("openai_base", "https://api.openai.com/v1") ?: "https://api.openai.com/v1",
+        preferences.getString("openai_model", "gpt-4o-mini") ?: "gpt-4o-mini",
+        secureSecrets.read("openai_api_key")
+    )
+    val privateLm: ProviderConfig get() = ProviderConfig(
+        "private", "Private LM",
+        preferences.getString("private_base", "http://127.0.0.1:11434/v1") ?: "http://127.0.0.1:11434/v1",
+        preferences.getString("private_model", "llama3.2") ?: "llama3.2",
+        secureSecrets.read("private_api_key")
+    )
 
-    fun saveProviders(groqBase: String, groqModel: String, groqKey: String,
-                      geminiBase: String, geminiModel: String, geminiKey: String, fallback: Boolean,
-                      primaryProviderId: String,
-                      shareMemories: Boolean = shareMemoriesWithProviders) {
+    val fallbackEnabled: Boolean get() = preferences.getBoolean("fallback_enabled", false)
+    val privateAllowCloudFallback: Boolean get() = preferences.getBoolean("private_allow_cloud_fallback", false)
+    val shareMemoriesWithProviders: Boolean get() = preferences.getBoolean("share_memories_with_providers", false)
+    val primaryProviderId: String get() = preferences.getString("primary_provider", "groq")
+        ?.takeIf { it in YaraProviderRouter.SUPPORTED_PROVIDERS } ?: "groq"
+    val primaryProvider: ProviderConfig get() = YaraProviderRouter.primary(primaryProviderId, groq, gemini, openai, privateLm)
+    val fallbackProvider: ProviderConfig get() = YaraProviderRouter.fallback(primaryProviderId, groq, gemini, openai, privateLm)
+    val baseUrl: String get() = primaryProvider.baseUrl
+    val model: String get() = primaryProvider.model
+    val apiKey: String get() = primaryProvider.apiKey
+
+    fun saveProviders(
+        groqBase: String, groqModel: String, groqKey: String,
+        geminiBase: String, geminiModel: String, geminiKey: String,
+        openaiBase: String, openaiModel: String, openaiKey: String,
+        privateBase: String, privateModel: String, privateKey: String,
+        fallback: Boolean, primaryProviderId: String,
+        privateAllowCloudFallback: Boolean,
+        shareMemories: Boolean = shareMemoriesWithProviders
+    ) {
         require(groqBase.startsWith("https://", true)) { "نشانی Groq باید با HTTPS شروع شود." }
         require(groqModel.isNotBlank()) { "نام مدل Groq خالی است." }
         require(geminiBase.startsWith("https://", true)) { "نشانی Gemini باید با HTTPS شروع شود." }
         require(geminiModel.isNotBlank()) { "نام مدل Gemini خالی است." }
-        require(primaryProviderId == "groq" || primaryProviderId == "gemini") { "سرویس اصلی معتبر نیست." }
+        require(openaiBase.startsWith("https://", true)) { "نشانی OpenAI باید با HTTPS شروع شود." }
+        require(openaiModel.isNotBlank()) { "نام مدل OpenAI خالی است." }
+        val normalizedPrivateBase = privateBase.trim()
+        require(normalizedPrivateBase.startsWith("http://", true) || normalizedPrivateBase.startsWith("https://", true)) {
+            "نشانی Private LM باید با http:// یا https:// شروع شود."
+        }
+        require(privateModel.isNotBlank()) { "نام مدل Private LM خالی است." }
+        require(primaryProviderId in YaraProviderRouter.SUPPORTED_PROVIDERS) { "سرویس اصلی معتبر نیست." }
+
         secureSecrets.write("groq_api_key", groqKey.trim())
         secureSecrets.write("gemini_api_key", geminiKey.trim())
-        check(preferences.edit().putString("base", groqBase.trim()).putString("model", groqModel.trim())
+        secureSecrets.write("openai_api_key", openaiKey.trim())
+        secureSecrets.write("private_api_key", privateKey.trim())
+        check(preferences.edit()
+            .putString("base", groqBase.trim()).putString("model", groqModel.trim())
             .putString("gemini_base", geminiBase.trim()).putString("gemini_model", geminiModel.trim())
-            .putBoolean("fallback_enabled", fallback).putBoolean("share_memories_with_providers", shareMemories)
+            .putString("openai_base", openaiBase.trim()).putString("openai_model", openaiModel.trim())
+            .putString("private_base", normalizedPrivateBase).putString("private_model", privateModel.trim())
+            .putBoolean("fallback_enabled", fallback)
+            .putBoolean("private_allow_cloud_fallback", privateAllowCloudFallback)
+            .putBoolean("share_memories_with_providers", shareMemories)
             .putString("primary_provider", primaryProviderId).remove("key").commit()) {
             "Could not persist provider settings"
         }
     }
 
     fun save(base: String, model: String, key: String) =
-        saveProviders(base, model, key, gemini.baseUrl, gemini.model, gemini.apiKey, fallbackEnabled, primaryProviderId)
+        saveProviders(
+            base, model, key,
+            gemini.baseUrl, gemini.model, gemini.apiKey,
+            openai.baseUrl, openai.model, openai.apiKey,
+            privateLm.baseUrl, privateLm.model, privateLm.apiKey,
+            fallbackEnabled, primaryProviderId, privateAllowCloudFallback, shareMemoriesWithProviders
+        )
 }
