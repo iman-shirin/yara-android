@@ -144,9 +144,11 @@ class MainActivity : ComponentActivity() {
 
                     LaunchedEffect(lines.size, showConversation) {
                         val visibleCount = minOf(lines.size, 30)
-                        if (showConversation && visibleCount > 0) {
-                            listState.animateScrollToItem(visibleCount - 1)
-                        }
+                        if (!showConversation || visibleCount == 0) return@LaunchedEffect
+                        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                        val totalItems = listState.layoutInfo.totalItemsCount
+                        val wasNearBottom = totalItems == 0 || lastVisible >= totalItems - 3
+                        if (wasNearBottom) listState.animateScrollToItem(visibleCount - 1)
                     }
 
                     Scaffold(
@@ -493,12 +495,21 @@ private fun YaraAvatar(modifier: Modifier = Modifier) {
 private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
     val initialGroq = prefs.groq
     val initialGemini = prefs.gemini
+    val initialOpenai = prefs.openai
+    val initialPrivate = prefs.privateLm
     var groqBase by remember { mutableStateOf(initialGroq.baseUrl) }
     var groqModel by remember { mutableStateOf(initialGroq.model) }
     var groqKey by remember { mutableStateOf(initialGroq.apiKey) }
     var geminiBase by remember { mutableStateOf(initialGemini.baseUrl) }
     var geminiModel by remember { mutableStateOf(initialGemini.model) }
     var geminiKey by remember { mutableStateOf(initialGemini.apiKey) }
+    var openaiBase by remember { mutableStateOf(initialOpenai.baseUrl) }
+    var openaiModel by remember { mutableStateOf(initialOpenai.model) }
+    var openaiKey by remember { mutableStateOf(initialOpenai.apiKey) }
+    var privateBase by remember { mutableStateOf(initialPrivate.baseUrl) }
+    var privateModel by remember { mutableStateOf(initialPrivate.model) }
+    var privateKey by remember { mutableStateOf(initialPrivate.apiKey) }
+    var privateAllowCloudFallback by remember { mutableStateOf(prefs.privateAllowCloudFallback) }
     var fallback by remember { mutableStateOf(prefs.fallbackEnabled) }
     var shareMemories by remember { mutableStateOf(prefs.shareMemoriesWithProviders) }
     var primaryProviderId by remember { mutableStateOf(prefs.primaryProviderId) }
@@ -509,7 +520,7 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
         title = { Text("اتصال سرویس‌های هوش مصنوعی") },
         text = {
             Column(
-                Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("انتخاب سرویس اصلی", color = Color(0xFF70D9D0), fontWeight = FontWeight.Bold)
@@ -519,6 +530,13 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
                     Spacer(Modifier.width(18.dp))
                     RadioButton(selected = primaryProviderId == "gemini", onClick = { primaryProviderId = "gemini" })
                     Text("Google Gemini")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = primaryProviderId == "openai", onClick = { primaryProviderId = "openai" })
+                    Text("OpenAI")
+                    Spacer(Modifier.width(18.dp))
+                    RadioButton(selected = primaryProviderId == "private", onClick = { primaryProviderId = "private" })
+                    Text("Private LM")
                 }
                 Text("تنظیمات Groq", color = Color(0xFF70D9D0), fontWeight = FontWeight.Bold)
                 OutlinedTextField(groqBase, { groqBase = it }, label = { Text("نشانی پایه Groq") }, singleLine = true)
@@ -531,9 +549,27 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
                 OutlinedTextField(geminiModel, { geminiModel = it }, label = { Text("مدل Gemini") }, singleLine = true)
                 OutlinedTextField(geminiKey, { geminiKey = it }, label = { Text("کلید API Gemini") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
 
+                Divider()
+                Text("تنظیمات OpenAI", color = Color(0xFF70D9D0), fontWeight = FontWeight.Bold)
+                OutlinedTextField(openaiBase, { openaiBase = it }, label = { Text("نشانی پایه OpenAI") }, singleLine = true)
+                OutlinedTextField(openaiModel, { openaiModel = it }, label = { Text("مدل OpenAI") }, singleLine = true)
+                OutlinedTextField(openaiKey, { openaiKey = it }, label = { Text("کلید API OpenAI") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+
+                Divider()
+                Text("تنظیمات Private LM (سرور محلی یا خصوصی)", color = Color(0xFF70D9D0), fontWeight = FontWeight.Bold)
+                Text("Ollama / LM Studio / llama.cpp / vLLM با API سازگار OpenAI. نمونه: http://192.168.1.20:11434/v1",
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(privateBase, { privateBase = it }, label = { Text("نشانی پایه Private LM") }, singleLine = true)
+                OutlinedTextField(privateModel, { privateModel = it }, label = { Text("نام مدل محلی") }, singleLine = true)
+                OutlinedTextField(privateKey, { privateKey = it }, label = { Text("کلید API (اختیاری)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = fallback, onCheckedChange = { fallback = it })
-                    Text("انتقال خودکار به ${if (primaryProviderId == "groq") "Gemini" else "Groq"} در خطاهای موقت؛ ممکن است هزینه داشته باشد")
+                    Text("فعال‌سازی fallback برای خطاهای موقت؛ ممکن است داده به ارائه‌دهندهٔ دیگری ارسال شود")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = privateAllowCloudFallback, onCheckedChange = { privateAllowCloudFallback = it })
+                    Text("اجازهٔ ارسال گفتگو از Private LM به سرویس ابری در صورت قطعی (پیش‌فرض خاموش)")
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = shareMemories, onCheckedChange = { shareMemories = it })
@@ -546,7 +582,13 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 runCatching {
-                    prefs.saveProviders(groqBase, groqModel, groqKey, geminiBase, geminiModel, geminiKey, fallback, primaryProviderId, shareMemories)
+                    prefs.saveProviders(
+                        groqBase, groqModel, groqKey,
+                        geminiBase, geminiModel, geminiKey,
+                        openaiBase, openaiModel, openaiKey,
+                        privateBase, privateModel, privateKey,
+                        fallback, primaryProviderId, privateAllowCloudFallback, shareMemories
+                    )
                 }.onSuccess { close() }
                     .onFailure { error = it.message ?: "ذخیره تنظیمات ناموفق بود." }
             }) { Text("ذخیره") }
