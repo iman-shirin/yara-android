@@ -16,7 +16,12 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
     }
     buildTypes {
-        getByName("debug") { manifestPlaceholders["usesCleartextTraffic"] = "true" }
+        getByName("debug") {
+            // Install the test candidate alongside any existing YARA install; never require uninstall/data loss.
+            applicationIdSuffix = ".candidate"
+            versionNameSuffix = "-candidate"
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
+        }
         getByName("release") {
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = false
