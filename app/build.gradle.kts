@@ -10,9 +10,22 @@ android {
         applicationId = "com.yara.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.3.7"
         ndk { abiFilters += listOf("arm64-v8a") }
+        versionCode = 18
+        versionName = "0.4.5"
+        manifestPlaceholders["usesCleartextTraffic"] = "false"
+    }
+    buildTypes {
+        getByName("debug") {
+            // Install the test candidate alongside any existing YARA install; never require uninstall/data loss.
+            applicationIdSuffix = ".candidate"
+            versionNameSuffix = "-candidate"
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
+        }
+        getByName("release") {
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
+            isMinifyEnabled = false
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

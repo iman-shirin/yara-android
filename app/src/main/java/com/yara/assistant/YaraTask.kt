@@ -71,17 +71,19 @@ class YaraTaskStore(context: Context) : SQLiteOpenHelper(
         val clean = title.trim().replace(Regex("\\s+"), " ")
         require(clean.length in 2..300) { "عنوان کار باید بین ۲ تا ۳۰۰ نویسه باشد." }
         val id = System.currentTimeMillis()
-        secrets.write("task_$id", clean)
-        return try {
-            writableDatabase.execSQL(
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL(
                 "INSERT INTO tasks(id,created_at,completed_at) VALUES(?,?,NULL)",
                 arrayOf(id, System.currentTimeMillis())
             )
-            id
-        } catch (error: Exception) {
-            secrets.write("task_$id", "")
-            throw error
+            secrets.write("task_$id", clean)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
+        return id
     }
 
     fun list(completed: Boolean = false, limit: Int = 100): List<YaraTask> {
@@ -94,9 +96,8 @@ class YaraTaskStore(context: Context) : SQLiteOpenHelper(
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(0)
                     val title = secrets.read("task_$id")
-                    if (title.isNotBlank()) {
-                        add(YaraTask(id, title, cursor.getLong(1), cursor.getLong(2).takeIf { !cursor.isNull(2) }))
-                    }
+                    check(title.isNotBlank()) { "عنوان یک کار رمزگذاری‌شده قابل‌بازیابی نیست؛ داده‌ها حفظ شده‌اند." }
+                    add(YaraTask(id, title, cursor.getLong(1), cursor.getLong(2).takeIf { !cursor.isNull(2) }))
                 }
             }
         }
