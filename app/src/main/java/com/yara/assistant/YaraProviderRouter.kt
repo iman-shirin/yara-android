@@ -26,27 +26,13 @@ object YaraProviderRouter {
         gemini: ProviderConfig,
         openai: ProviderConfig,
         privateLm: ProviderConfig
-    ): ProviderConfig = when (id) {
-        "private" -> when {
-            groq.isConfigured() -> groq
-            gemini.isConfigured() -> gemini
-            openai.isConfigured() -> openai
-            else -> groq
-        }
-        "gemini" -> when {
-            groq.isConfigured() -> groq
-            openai.isConfigured() -> openai
-            else -> privateLm
-        }
-        "openai" -> when {
-            groq.isConfigured() -> groq
-            gemini.isConfigured() -> gemini
-            else -> privateLm
-        }
-        else -> when {
-            gemini.isConfigured() -> gemini
-            openai.isConfigured() -> openai
-            else -> privateLm
+    ): ProviderConfig {
+        val noFallback = ProviderConfig("none", "بدون سرویس جایگزین", "", "", "")
+        return when (id) {
+            "private" -> listOf(groq, gemini, openai).firstOrNull { it.isConfigured() } ?: noFallback
+            "gemini" -> listOf(groq, openai).firstOrNull { it.isConfigured() } ?: noFallback
+            "openai" -> listOf(groq, gemini).firstOrNull { it.isConfigured() } ?: noFallback
+            else -> listOf(gemini, openai).firstOrNull { it.isConfigured() } ?: noFallback
         }
     }
 
