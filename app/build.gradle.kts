@@ -10,8 +10,6 @@ android {
         applicationId = "com.yara.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.3.7"
         ndk { abiFilters += listOf("arm64-v8a") }
         versionCode = 18
         versionName = "0.4.5"
