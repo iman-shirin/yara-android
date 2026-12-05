@@ -19,13 +19,34 @@ class YaraProvider(private val prefs: YaraPreferences) {
     suspend fun reply(history: List<ChatLine>, message: String, memories: List<String> = emptyList(), webContext: String = ""): String = withContext(Dispatchers.IO) {
         val primary = prefs.primaryProvider
         val approvedMemories = if (prefs.shareMemoriesWithProviders) memories else emptyList()
-        require(primary.apiKey.isNotBlank()) { "ابتدا کلید API سرویس ${primary.name} را در تنظیمات وارد کن." }
+        require(primary.isConfigured()) {
+            if (primary.id == "private") "نشانی و نام مدل Private LM را در تنظیمات وارد کن."
+            else "ابتدا کلید API سرویس ${primary.name} را در تنظیمات وارد کن."
+        }
         try {
             return@withContext request(primary, history, message, approvedMemories, webContext)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             val secondary = prefs.fallbackProvider
-            if (!prefs.fallbackEnabled || secondary.apiKey.isBlank() || !YaraProviderRetryPolicy.shouldRetry(error)) throw error
+            val allowFallback = YaraProviderPrivacy.shouldAttemptFallback(
+                primaryId = primary.id,
+                secondaryId = secondary.id,
+                secondaryConfigured = secondary.isConfigured(),
+                fallbackEnabled = prefs.fallbackEnabled,
+                privateAllowCloudFallback = prefs.privateAllowCloudFallback,
+                errorRetryable = YaraProviderRetryPolicy.shouldRetry(error)
+            )
+            if (!allowFallback) {
+                if (primary.id == "private" && YaraProviderPrivacy.isCloudProvider(secondary.id) &&
+                    !prefs.privateAllowCloudFallback) {
+                    throw IOException(
+                        "Private LM در دسترس نیست؛ برای حفظ حریم خصوصی، ارسال به ابر مسدود شد. " +
+                            "در صورت تمایل، اجازهٔ پشتیبان ابری را جداگانه در تنظیمات فعال کن.",
+                        error
+                    )
+                }
+                throw error
+            }
             try {
                 return@withContext request(secondary, history, message, approvedMemories, webContext)
             } catch (fallbackError: Exception) {
@@ -37,7 +58,10 @@ class YaraProvider(private val prefs: YaraPreferences) {
 
 
     private fun request(provider: ProviderConfig, history: List<ChatLine>, message: String, memories: List<String>, webContext: String): String {
-        require(provider.apiKey.isNotBlank()) { "کلید API سرویس ${provider.name} وارد نشده است." }
+        require(provider.isConfigured()) {
+            if (provider.id == "private") "Private LM پیکربندی نشده است."
+            else "کلید API سرویس ${provider.name} وارد نشده است."
+        }
         val memoryContext = memories.take(8).joinToString("\n")
         val systemPrompt = """
             تو یارا هستی؛ دستیار هوشمند شخصی کاربر، دقیق، قابل‌اعتماد، امن و کاربردی.
@@ -74,11 +98,12 @@ class YaraProvider(private val prefs: YaraPreferences) {
         messages.put(JSONObject().put("role", "user").put("content", userContent))
         val body = JSONObject().put("model", provider.model).put("messages", messages).toString()
             .toRequestBody("application/json; charset=utf-8".toMediaType())
-        val request = Request.Builder().url(provider.baseUrl.trimEnd('/') + "/chat/completions")
-            .header("Authorization", "Bearer ${provider.apiKey}")
+        val requestBuilder = Request.Builder().url(provider.baseUrl.trimEnd('/') + "/chat/completions")
             .header("Content-Type", "application/json")
-            .header("x-goog-api-client", "yara-android/0.2.0")
-            .post(body).build()
+            .header("x-goog-api-client", "yara-android/0.4.5")
+            .post(body)
+        if (provider.apiKey.isNotBlank()) requestBuilder.header("Authorization", "Bearer ${provider.apiKey}")
+        val request = requestBuilder.build()
         return client.newCall(request).execute().use { response ->
             val responseText = response.body?.string().orEmpty()
             if (!response.isSuccessful) error("HTTP ${response.code}: ${responseText.take(400)}")
