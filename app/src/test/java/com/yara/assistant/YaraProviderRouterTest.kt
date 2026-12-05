@@ -24,6 +24,24 @@ class YaraProviderRouterTest {
         assertFalse(privateLm.copy(model = "").isConfigured())
     }
 
+    @Test fun fallback_uses_only_configured_alternatives() {
+        assertEquals("gemini", YaraProviderRouter.fallback("groq", groq, gemini, openai, privateLm).id)
+        val unavailable = gemini.copy(apiKey = "").let { missingGemini ->
+            YaraProviderRouter.fallback("groq", groq, missingGemini, openai.copy(apiKey = ""), privateLm)
+        }
+        assertEquals("none", unavailable.id)
+        assertFalse(unavailable.isConfigured())
+    }
+
+    @Test fun private_primary_prefers_configured_cloud_only() {
+        assertEquals("groq", YaraProviderRouter.fallback("private", groq, gemini, openai, privateLm).id)
+        val noCloud = YaraProviderRouter.fallback(
+            "private", groq.copy(apiKey = ""), gemini.copy(apiKey = ""),
+            openai.copy(apiKey = ""), privateLm
+        )
+        assertEquals("none", noCloud.id)
+    }
+
     @Test fun task_hints_are_stable() {
         assertEquals("groq", YaraProviderRouter.suggestForTask("chat"))
         assertEquals("openai", YaraProviderRouter.suggestForTask("code"))
