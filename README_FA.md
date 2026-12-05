@@ -7,7 +7,7 @@
 ساخت از طریق GitHub Actions انجام می‌شود:
 1. اجرای workflow با نام **Build Android APK** یا باز کردن Pull Request به شاخه `main`.
 2. پس از موفقیت همه مراحل، فایل ZIP مربوط به Artifact را از صفحه Actions دریافت کنید.
-3. فایل `app-debug.apk` را از ZIP خارج و روی دستگاه ARM64 با Android 8.0 یا بالاتر نصب کنید.
+3. فایل `app-debug.apk` را از ZIP خارج و روی دستگاه ARM64 با Android 8.0 یا بالاتر نصب کنید. بستهٔ Debug این شاخه با شناسهٔ جداگانهٔ `com.yara.assistant.candidate` نصب می‌شود تا برنامه و داده‌های نسخهٔ قبلی حذف یا جایگزین نشوند؛ شناسهٔ نسخهٔ اصلی/Release همچنان `com.yara.assistant` است.
 
 پیش‌نیاز ساخت: JDK 17، Gradle 8.9، Android Gradle Plugin 8.7.3 و Android SDK Platform 35.
 
