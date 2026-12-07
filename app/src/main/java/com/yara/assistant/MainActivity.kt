@@ -1,6 +1,7 @@
 package com.yara.assistant
 
 import android.os.Bundle
+import org.json.JSONObject
 import android.os.Build
 import android.webkit.WebView
 import android.webkit.WebResourceRequest
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
                     var busy by remember { mutableStateOf(false) }
                     val context = LocalContext.current
                     val voice = remember { YaraVoice(context) { prefs.remoteSpeechRecognitionAllowed } }
+                    val toolHost = remember(context) { YaraToolHost(context) }
                     var listening by remember { mutableStateOf(false) }
                     var speaking by remember { mutableStateOf(false) }
                     var voiceError by remember { mutableStateOf<String?>(null) }
@@ -299,11 +301,7 @@ class MainActivity : ComponentActivity() {
                                                         if (removed > 0) "$removed مورد از حافظه حذف شد."
                                                         else "مورد مطابقی در حافظه پیدا نشد."
                                                     }
-                                                    YaraMemoryCommand.List -> {
-                                                        val saved = memoryStore.list(limit = 50)
-                                                        if (saved.isEmpty()) "هنوز موردی در حافظه بلندمدت ثبت نشده است."
-                                                        else saved.joinToString("\n") { "${it.id}. [${it.project}] ${it.content}" }
-                                                    }
+                                                    YaraMemoryCommand.List -> toolHost.runReadOnly("memory.list")
                                                     null -> when (val reminderCommand = YaraReminderCommandParser.parse(msg)) {
                                                         is YaraReminderCommand.Create -> {
                                                             if (Build.VERSION.SDK_INT >= 33 &&
@@ -318,14 +316,7 @@ class MainActivity : ComponentActivity() {
                                                                 "یادآوری ثبت شد: ${reminderCommand.title}"
                                                             }
                                                         }
-                                                        YaraReminderCommand.List -> {
-                                                            val reminders = YaraReminderStore(context).list()
-                                                            if (reminders.isEmpty()) "یادآوری فعالی ثبت نشده است."
-                                                            else reminders.joinToString("\n") {
-                                                                val whenText = java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale("fa")).format(java.util.Date(it.dueAt))
-                                                                "${it.id}: ${it.title} — $whenText"
-                                                            }
-                                                        }
+                                                        YaraReminderCommand.List -> toolHost.runReadOnly("reminders.list")
                                                         is YaraReminderCommand.Delete -> {
                                                             YaraReminderScheduler(context).cancel(reminderCommand.id)
                                                             if (YaraReminderStore(context).delete(reminderCommand.id)) "یادآوری حذف شد."
@@ -336,16 +327,14 @@ class MainActivity : ComponentActivity() {
                                                                 val id = YaraTaskStore(context).add(taskCommand.title)
                                                                 "کار جدید با شناسه $id ثبت شد."
                                                             }
-                                                            YaraTaskCommand.ListPending -> {
-                                                                val tasks = YaraTaskStore(context).list(completed = false)
-                                                                if (tasks.isEmpty()) "کار باز و ناتمامی ثبت نشده است."
-                                                                else tasks.joinToString("\n") { "${it.id}. ${it.title}" }
-                                                            }
-                                                            YaraTaskCommand.ListCompleted -> {
-                                                                val tasks = YaraTaskStore(context).list(completed = true)
-                                                                if (tasks.isEmpty()) "هنوز کاری تکمیل‌شده ثبت نشده است."
-                                                                else tasks.joinToString("\n") { "${it.id}. ${it.title}" }
-                                                            }
+                                                            YaraTaskCommand.ListPending -> toolHost.runReadOnly(
+                                                                "tasks.list",
+                                                                JSONObject().put("completed", false)
+                                                            )
+                                                            YaraTaskCommand.ListCompleted -> toolHost.runReadOnly(
+                                                                "tasks.list",
+                                                                JSONObject().put("completed", true)
+                                                            )
                                                             is YaraTaskCommand.Complete -> {
                                                                 if (YaraTaskStore(context).complete(taskCommand.id)) "کار به‌عنوان انجام‌شده ثبت شد."
                                                                 else "کار باز موردنظر پیدا نشد."
