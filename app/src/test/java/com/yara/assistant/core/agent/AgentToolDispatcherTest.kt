@@ -120,12 +120,13 @@ class AgentToolDispatcherTest {
             }
         }
         val dispatcher = AgentToolDispatcher(AgentToolRegistry(listOf(tool)))
-        val error = runCatching {
+        val deferred = async {
             dispatcher.dispatch(
                 ToolInvocation("memory.search", """{"query":"test"}"""),
                 nowEpochMillis = 100
             )
-        }.exceptionOrNull()
+        }
+        val error = runCatching { deferred.await() }.exceptionOrNull()
         assertTrue(error is CancellationException)
     }
 
