@@ -1,0 +1,99 @@
+# ROSHA — Implementation Gap Register
+
+**Branch:** `project/rosha-aether-study`  
+**Reviewed baseline:** `452f31f538280424ef20b2c225166117afcf39b7` plus subsequent tool-policy hardening commits  
+**Scope:** Android application source review; no physical-device validation is implied.
+
+This register distinguishes working foundations from features that are only designed, partially implemented, or not connected to the application flow.
+
+## Verified foundations
+
+| Area | Evidence | Assessment |
+|---|---|---|
+| Android build | GitHub Actions run 318, commit `452f31f...` | Unit tests and debug APK build passed; artifact uploaded |
+| Encrypted chat archive | `ChatStore.kt` | AES-GCM archive, Android Keystore key, atomic writes, migration and recovery handling |
+| Encrypted long-term memory | `YaraMemoryStore.kt` | AES-256-GCM; content and project labels encrypted at rest |
+| Provider credentials | `SecureSecretStore.kt`, `YaraPreferences.kt` | Android Keystore-backed encrypted values |
+| Provider privacy gate | `YaraProviderPrivacy.kt`, tests | Private-LM-to-cloud fallback is blocked unless separately opted in |
+| Persian TTS | `YaraVoice.kt` | Offline Sherpa/Piper voice path is present; first-run model download is required |
+| Tool authorization core | `core/agent/AgentExecutionPolicy.kt` | Fail-closed policy with exact-argument digest, expiry and single-use constraints |
+| Tool contract and registry | `core/agent/AgentTool.kt` | Immutable name registry and duplicate rejection |
+| Tool dispatcher | `core/agent/AgentToolDispatcher.kt` | Central dispatch path; single-use consumption fails closed by default |
+
+## Gaps and risks
+
+### P0 — Do not expose real device tools until the approval boundary is complete
+
+1. **Approval provenance is not yet enforced.** `ExactToolApproval` is a public data value supplied to the dispatcher. The dispatcher can validate its fields, but it cannot prove that the value was issued by a trusted approval UI after a user action.
+2. **No production approval store is connected.** The dispatcher's single-use callback defaults to `false`, which is safe. A host implementation must provide atomic consumption and must not accept approvals fabricated by model output or arbitrary app code.
+3. **Tool argument schemas are not centralized.** Each concrete tool must validate and canonicalize its own arguments. A hash is only meaningful if the canonicalization contract is deterministic and validated before approval.
+4. **No real tools are registered in the current app flow.** The policy/registry/dispatcher are a foundation, not evidence that agent tool execution is live.
+
+**Required before enabling tools:** trusted approval issuance, atomic single-use consumption, schema validation, bounded execution time, cancellation handling, audit events, and tests for concurrency/replay.
+
+### P1 — Voice privacy and reliability
+
+- Speech input currently uses Android `SpeechRecognizer.createSpeechRecognizer` with `fa-IR`. This does not guarantee on-device recognition; the selected recognition service may process audio remotely.
+- The Sherpa/Piper Persian TTS path is local after its model is downloaded. The first-run archive is fetched over HTTPS, but the current implementation does not pin and verify a release checksum or enforce a strict total extraction-size limit.
+- No Galaxy A52/Android 14 audio latency, pronunciation, interruption, or offline-recognition test is recorded.
+
+**Required:** make the STT processing mode explicit (on-device only or user-approved remote fallback), disclose the mode in the UI, verify the model archive, and run device tests before changing the current voice path.
+
+### P1 — Avatar is not yet the requested 3D VRM character
+
+- `app/src/main/assets/yara_avatar.html` currently renders a hand-authored static SVG portrait.
+- The page itself says the dedicated 3D model is not ready.
+- There is no verified VRM asset, Three.js/three-vrm runtime, rig, blink controller, viseme/lip-sync, or expression-state integration in this branch.
+
+**Required:** audit candidate VRM/WebView projects and licenses, select a compatible runtime, then integrate a user-approved Yara VRM while preserving the approved character identity. Do not treat the SVG as completion of the 3D-avatar requirement.
+
+### P1 — Agent orchestration and tool lifecycle
+
+- The current chat path in `MainActivity.kt` directly parses memory, reminder, task and web-search commands.
+- The new agent tool interfaces are not yet wired into this flow.
+- There is no unified planner/executor loop, structured tool-call parser, execution timeout policy, per-tool permission manifest, or durable audit trail.
+
+**Required:** extract command handling from the activity, adapt existing safe operations into explicit tools, and route all future device-affecting actions through the dispatcher.
+
+### P2 — Provider registry and capability routing
+
+- Current providers are hard-coded to Groq, Gemini, OpenAI and a configurable OpenAI-compatible Private LM.
+- `YaraProviderRouter.suggestForTask` uses static task labels; it is not capability discovery and does not verify model support.
+- The provider request path assumes an OpenAI-compatible `/chat/completions` contract. Provider-specific adapters are needed before adding providers with materially different APIs.
+- The existing fallback/privacy gate is valuable and must remain in force. Cloud fallback from Private LM must never become implicit.
+
+**Required:** typed provider adapters, model metadata with source/freshness, capability declarations, health checks, and contract tests. Add other providers only after API, privacy, pricing and license review.
+
+### P2 — Memory retrieval and scopes
+
+- Memory records are encrypted at rest, which must be preserved.
+- Retrieval is currently lexical token overlap over at most 500 decrypted records; it is not semantic retrieval.
+- Project scoping exists in the record schema but is not yet surfaced as a first-class user-controlled memory scope in the current chat flow.
+- Deduplication scans a bounded list, so an older duplicate may not be found in a large archive.
+
+**Required:** explicit CHAT/PROJECT/SHARED scopes, access filters before context assembly, explainable retrieval, bounded indexing in memory only, and regression tests that prove plaintext is not persisted.
+
+### P2 — UI and maintainability
+
+- `MainActivity.kt` currently owns conversation state, voice lifecycle, command parsing, reminders, tasks, memory calls, provider calls, and settings presentation.
+- This increases regression risk and makes feature-level tests difficult.
+
+**Required:** move orchestration into a ViewModel/use-case layer and keep Compose screens focused on rendering and user interaction.
+
+## Current release boundary
+
+- The successful Build 318 artifact was produced from commit `452f31f...` before the latest approval-policy hardening commits.
+- Subsequent hardening adds strict expiry-at-boundary handling, rejects reusable approvals for sensitive/destructive tools, and rejects malformed SHA-256 approval digests. Its CI run must complete before calling that revision verified.
+- The debug build uses an `.candidate` application ID suffix, so it can be installed alongside the existing app. It is a test candidate, not a signed production release.
+- No merge to `main`, production release, paid service activation, or device permission expansion is authorized by this work.
+
+## Execution order
+
+1. Finish CI for the latest policy-hardening commit and inspect the resulting artifact.
+2. Add focused tests for approval replay, malformed digests, expiry boundaries, and dispatcher concurrency.
+3. Extract the current command handling from `MainActivity` without changing behavior.
+4. Add a trusted approval UI/store and only then register low-risk existing tools.
+5. Audit STT processing mode and TTS model integrity.
+6. Compare VRM candidates and implement the real 3D avatar.
+7. Add provider adapters/capabilities and scoped memory retrieval.
+8. Run device validation on Galaxy A52 / Android 14 before promoting a candidate.
