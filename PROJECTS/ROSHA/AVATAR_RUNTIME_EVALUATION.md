@@ -8,7 +8,7 @@
 
 The current `app/src/main/assets/yara_avatar.html` draws a static SVG portrait. It is not a VRM renderer and has no skeletal rig, 3D scene, VRM expression controller, animation mixer, or model asset. The page itself says the dedicated 3D model is not ready.
 
-The current Android WebView already uses `WebViewAssetLoader` and disables JavaScript, file access, and content access. This is a useful secure baseline for local assets, but a 3D renderer will require JavaScript. Enabling it must be paired with strict local-resource and navigation restrictions.
+The current Android WebView uses `WebViewAssetLoader`, disables JavaScript, file/content access and file-origin access, blocks network loads, rejects external navigation, and serves only the local appassets origin. This is a hardened baseline. A 3D renderer will require JavaScript, but it must remain bundled locally and must not weaken the local-origin restrictions.
 
 ## Candidate comparison
 
@@ -41,7 +41,7 @@ The current Android WebView already uses `WebViewAssetLoader` and disables JavaS
 
 - Keep `allowFileAccess=false` and `allowContentAccess=false`.
 - Keep all JS, model, textures, and animation assets local.
-- Add an explicit navigation allowlist for the appassets origin; block all other navigations and external scripts.
+- Keep the explicit navigation allowlist for the appassets origin; block all other navigations and external scripts.
 - Do not expose a generic JavaScript-to-Kotlin bridge. Expose only narrow, typed avatar-state methods.
 - Enable JavaScript only after the local runtime and navigation restrictions are in place.
 - Handle WebGL context loss, renderer disposal, Activity lifecycle, and repeated WebView creation.
