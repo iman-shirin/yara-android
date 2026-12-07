@@ -10,6 +10,8 @@ import com.yara.assistant.core.agent.ToolDescriptor
 import com.yara.assistant.core.agent.ToolInvocation
 import com.yara.assistant.core.agent.ToolRisk
 import org.json.JSONObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -92,28 +94,29 @@ class YaraToolHost(context: Context) {
 
     fun descriptors(): List<ToolDescriptor> = registry.descriptors()
 
-    suspend fun runReadOnly(toolName: String, arguments: JSONObject = JSONObject()): String {
-        val tool = registry.find(toolName)
-            ?: return "ابزار در فهرست مجاز روشا ثبت نشده است."
-        if (tool.descriptor.risk != ToolRisk.READ_ONLY || tool.descriptor.requiresExplicitApproval) {
-            return "این مسیر فقط برای ابزارهای فقط‌خواندنی مجاز است."
-        }
+    suspend fun runReadOnly(toolName: String, arguments: JSONObject = JSONObject()): String =
+        withContext(Dispatchers.IO) {
+            val tool = registry.find(toolName)
+                ?: return@withContext "ابزار در فهرست مجاز روشا ثبت نشده است."
+            if (tool.descriptor.risk != ToolRisk.READ_ONLY || tool.descriptor.requiresExplicitApproval) {
+                return@withContext "این مسیر فقط برای ابزارهای فقط‌خواندنی مجاز است."
+            }
 
-        val invocation = ToolInvocation(toolName, arguments.toString())
-        return when (
-            val result = dispatcher.dispatch(
-                invocation = invocation,
-                nowEpochMillis = System.currentTimeMillis()
-            )
-        ) {
-            is AgentToolDispatchResult.Completed ->
-                if (result.result.success) result.result.output else "اجرای ابزار ناموفق بود."
-            is AgentToolDispatchResult.ApprovalRequired ->
-                "این عملیات به تأیید صریح نیاز دارد: ${result.reason}"
-            is AgentToolDispatchResult.Blocked ->
-                "اجرای ابزار مسدود شد: ${result.reason}"
+            val invocation = ToolInvocation(toolName, arguments.toString())
+            when (
+                val result = dispatcher.dispatch(
+                    invocation = invocation,
+                    nowEpochMillis = System.currentTimeMillis()
+                )
+            ) {
+                is AgentToolDispatchResult.Completed ->
+                    if (result.result.success) result.result.output else "اجرای ابزار ناموفق بود."
+                is AgentToolDispatchResult.ApprovalRequired ->
+                    "این عملیات به تأیید صریح نیاز دارد: ${result.reason}"
+                is AgentToolDispatchResult.Blocked ->
+                    "اجرای ابزار مسدود شد: ${result.reason}"
+            }
         }
-    }
 
     private fun requireEmptyArguments(invocation: ToolInvocation) {
         val args = JSONObject(invocation.canonicalArguments)
