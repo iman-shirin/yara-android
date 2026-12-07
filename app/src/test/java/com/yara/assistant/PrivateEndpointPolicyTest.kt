@@ -19,6 +19,7 @@ class PrivateEndpointPolicyTest {
             "http://172.16.0.4:11434/v1",
             "http://172.31.255.9:11434/v1",
             "http://192.168.1.20:11434/v1",
+            "http://100.100.100.100:11434/v1",
             "http://ollama.local:11434/v1"
         ).forEach { url ->
             assertNull("$url should be allowed", PrivateEndpointPolicy.validationError(url))
@@ -37,6 +38,7 @@ class PrivateEndpointPolicyTest {
         assertNotNull(PrivateEndpointPolicy.validationError("not a url"))
         assertNotNull(PrivateEndpointPolicy.validationError("http://172.32.0.1:11434/v1"))
         assertNotNull(PrivateEndpointPolicy.validationError("http://192.0.2.10:11434/v1"))
+        assertNotNull(PrivateEndpointPolicy.validationError("http://100.128.0.1:11434/v1"))
     }
     @Test
     fun acceptsIpv6LoopbackAndLocalAddresses() {
