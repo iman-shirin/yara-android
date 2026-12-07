@@ -1,5 +1,18 @@
 # ROSHA — Validation Log
 
+## Build 379
+
+- Workflow: [Build Android APK #379](https://github.com/iman-shirin/yara-android/actions/runs/47915276282)
+- Commit built: `77a610c6cf7221b5ab9603a6efe75d5b811a45e3`
+- Result: **success**
+- Gradle configuration, unit tests, test report verification, debug APK assembly and artifact upload: passed
+- Artifact: `Yara-Android-debug-379` (Artifact ID `16100724501`)
+- Extracted APK size: 43,624,586 bytes
+- APK SHA-256: `0c0660d9c6bb50fd8b36bd5b93ee0cb21deb3cbc917e0ed4c08e5294d11b9bf3`
+- The extracted APK hash was independently recomputed and matched the workflow checksum file.
+
+Build 379 includes local-only avatar WebView restrictions and a restrictive Content Security Policy. It predates the subsequent Private LM HTTP endpoint restrictions and their tests.
+
 ## Build 371
 
 - Workflow: [Build Android APK #371](https://github.com/iman-shirin/yara-android/actions/runs/47914812828)
