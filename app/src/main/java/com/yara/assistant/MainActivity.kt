@@ -47,7 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { YaraPreferences(this) }
@@ -69,7 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
-            val loadResult = runCatching { store.load() }
+            val loadResult = withContext(Dispatchers.IO) { runCatching { store.load() } }
             val saved = loadResult.getOrDefault(emptyList())
             val initialStorageError = loadResult.exceptionOrNull()?.let {
                 "تاریخچه خوانده نشد؛ برای حفظ داده‌های قبلی، ذخیرهٔ تاریخچه متوقف شده است."
@@ -114,7 +116,7 @@ class MainActivity : ComponentActivity() {
                             }
                             lines = lines + ChatLine("assistant", reminderReply)
                             lifecycleScope.launch {
-                                runCatching { store.save(lines) }
+                                runCatching { withContext(Dispatchers.IO) { store.save(lines) } }
                                     .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
                             }
                         }
@@ -128,8 +130,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         if (Build.VERSION.SDK_INT < 33 ||
                             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                            val reminders = withContext(Dispatchers.IO) { YaraReminderStore(context).list() }
                             val scheduler = YaraReminderScheduler(context)
-                            YaraReminderStore(context).list().forEach(scheduler::schedule)
+                            reminders.forEach(scheduler::schedule)
                         }
                     }
                     DisposableEffect(voice) {
@@ -293,11 +296,11 @@ class MainActivity : ComponentActivity() {
                                             val reply = runCatching {
                                                 when (val command = YaraMemoryCommandParser.parse(msg)) {
                                                     is YaraMemoryCommand.Save -> {
-                                                        memoryStore.save(command.content)
+                                                        withContext(Dispatchers.IO) { memoryStore.save(command.content) }
                                                         "این مورد در حافظه بلندمدت یارا ذخیره شد."
                                                     }
                                                     is YaraMemoryCommand.Forget -> {
-                                                        val removed = memoryStore.deleteMatching(command.content)
+                                                        val removed = withContext(Dispatchers.IO) { memoryStore.deleteMatching(command.content) }
                                                         if (removed > 0) "$removed مورد از حافظه حذف شد."
                                                         else "مورد مطابقی در حافظه پیدا نشد."
                                                     }
@@ -314,21 +317,27 @@ class MainActivity : ComponentActivity() {
                                                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                                                 "برای ثبت یادآوری، مجوز اعلان درخواست شد."
                                                             } else {
-                                                                val reminderStore = YaraReminderStore(context)
-                                                                val id = reminderStore.save(reminderCommand.title, reminderCommand.dueAt)
-                                                                reminderStore.get(id)?.let { YaraReminderScheduler(context).schedule(it) }
+                                                                val reminder = withContext(Dispatchers.IO) {
+                                                                    val reminderStore = YaraReminderStore(context)
+                                                                    val id = reminderStore.save(reminderCommand.title, reminderCommand.dueAt)
+                                                                    reminderStore.get(id)
+                                                                }
+                                                                reminder?.let { YaraReminderScheduler(context).schedule(it) }
                                                                 "یادآوری ثبت شد: ${reminderCommand.title}"
                                                             }
                                                         }
                                                         YaraReminderCommand.List -> toolHost.runReadOnly("reminders.list")
                                                         is YaraReminderCommand.Delete -> {
                                                             YaraReminderScheduler(context).cancel(reminderCommand.id)
-                                                            if (YaraReminderStore(context).delete(reminderCommand.id)) "یادآوری حذف شد."
+                                                            val deleted = withContext(Dispatchers.IO) {
+                                                                YaraReminderStore(context).delete(reminderCommand.id)
+                                                            }
+                                                            if (deleted) "یادآوری حذف شد."
                                                             else "یادآوری موردنظر پیدا نشد."
                                                         }
                                                         null -> when (val taskCommand = YaraTaskCommandParser.parse(msg)) {
                                                             is YaraTaskCommand.Add -> {
-                                                                val id = YaraTaskStore(context).add(taskCommand.title)
+                                                                val id = withContext(Dispatchers.IO) { YaraTaskStore(context).add(taskCommand.title) }
                                                                 "کار جدید با شناسه $id ثبت شد."
                                                             }
                                                             YaraTaskCommand.ListPending -> toolHost.runReadOnly(
@@ -340,11 +349,11 @@ class MainActivity : ComponentActivity() {
                                                                 JSONObject().put("completed", true)
                                                             )
                                                             is YaraTaskCommand.Complete -> {
-                                                                if (YaraTaskStore(context).complete(taskCommand.id)) "کار به‌عنوان انجام‌شده ثبت شد."
+                                                                if (withContext(Dispatchers.IO) { YaraTaskStore(context).complete(taskCommand.id) }) "کار به‌عنوان انجام‌شده ثبت شد."
                                                                 else "کار باز موردنظر پیدا نشد."
                                                             }
                                                             is YaraTaskCommand.Delete -> {
-                                                                if (YaraTaskStore(context).delete(taskCommand.id)) "کار حذف شد."
+                                                                if (withContext(Dispatchers.IO) { YaraTaskStore(context).delete(taskCommand.id) }) "کار حذف شد."
                                                                 else "کار موردنظر پیدا نشد."
                                                             }
                                                             null -> when {
