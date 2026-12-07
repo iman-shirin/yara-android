@@ -30,7 +30,8 @@ object PrivateEndpointPolicy {
                 first == 127 ||
                 (first == 192 && second == 168) ||
                 (first == 172 && second in 16..31) ||
-                (first == 169 && second == 254)
+                (first == 169 && second == 254) ||
+                (first == 100 && second in 64..127)
         }
 
         if (!host.contains(':')) return false
