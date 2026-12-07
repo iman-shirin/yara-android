@@ -55,6 +55,7 @@ class YaraPreferences(context: Context) {
     val fallbackEnabled: Boolean get() = preferences.getBoolean("fallback_enabled", false)
     val privateAllowCloudFallback: Boolean get() = preferences.getBoolean("private_allow_cloud_fallback", false)
     val shareMemoriesWithProviders: Boolean get() = preferences.getBoolean("share_memories_with_providers", false)
+    val remoteSpeechRecognitionAllowed: Boolean get() = preferences.getBoolean("remote_speech_recognition_allowed", false)
     val primaryProviderId: String get() = preferences.getString("primary_provider", "groq")
         ?.takeIf { it in YaraProviderRouter.SUPPORTED_PROVIDERS } ?: "groq"
     val primaryProvider: ProviderConfig get() = YaraProviderRouter.primary(primaryProviderId, groq, gemini, openai, privateLm)
@@ -70,7 +71,8 @@ class YaraPreferences(context: Context) {
         privateBase: String, privateModel: String, privateKey: String,
         fallback: Boolean, primaryProviderId: String,
         privateAllowCloudFallback: Boolean,
-        shareMemories: Boolean = shareMemoriesWithProviders
+        shareMemories: Boolean = shareMemoriesWithProviders,
+        remoteSpeechRecognition: Boolean = remoteSpeechRecognitionAllowed
     ) {
         require(groqBase.startsWith("https://", true)) { "نشانی Groq باید با HTTPS شروع شود." }
         require(groqModel.isNotBlank()) { "نام مدل Groq خالی است." }
@@ -97,6 +99,7 @@ class YaraPreferences(context: Context) {
             .putBoolean("fallback_enabled", fallback)
             .putBoolean("private_allow_cloud_fallback", privateAllowCloudFallback)
             .putBoolean("share_memories_with_providers", shareMemories)
+            .putBoolean("remote_speech_recognition_allowed", remoteSpeechRecognition)
             .putString("primary_provider", primaryProviderId).remove("key").commit()) {
             "Could not persist provider settings"
         }
