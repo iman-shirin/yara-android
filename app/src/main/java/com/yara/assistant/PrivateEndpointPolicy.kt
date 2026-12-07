@@ -7,6 +7,10 @@ object PrivateEndpointPolicy {
     fun validationError(baseUrl: String): String? {
         val uri = runCatching { URI(baseUrl.trim()) }.getOrNull()
             ?: return "نشانی Private LM معتبر نیست."
+        if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
+            return "نشانی پایه نباید شامل اطلاعات ورود، query یا fragment باشد."
+        }
+        if (uri.port != -1 && uri.port !in 1..65535) return "شماره پورت Private LM معتبر نیست."
         if (uri.scheme.equals("https", ignoreCase = true)) return null
         if (!uri.scheme.equals("http", ignoreCase = true)) {
             return "نشانی Private LM باید با HTTP یا HTTPS شروع شود."
