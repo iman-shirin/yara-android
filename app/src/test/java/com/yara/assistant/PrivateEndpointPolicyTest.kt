@@ -51,4 +51,12 @@ class PrivateEndpointPolicyTest {
         }
     }
 
+    @Test
+    fun rejectsCredentialsQueryFragmentsAndInvalidPortsInBaseUrl() {
+        assertNotNull(PrivateEndpointPolicy.validationError("http://user:pass@192.168.1.20:11434/v1"))
+        assertNotNull(PrivateEndpointPolicy.validationError("https://api.example.com/v1?token=secret"))
+        assertNotNull(PrivateEndpointPolicy.validationError("https://api.example.com/v1#fragment"))
+        assertNotNull(PrivateEndpointPolicy.validationError("http://192.168.1.20:70000/v1"))
+    }
+
 }
