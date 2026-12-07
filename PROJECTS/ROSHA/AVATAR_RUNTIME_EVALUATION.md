@@ -1,0 +1,86 @@
+# ROSHA — 3D Avatar Runtime Evaluation
+
+**Review date:** 2026-12-07  
+**Target:** Android app, Kotlin + Jetpack Compose + WebView, Samsung Galaxy A52 / Android 14  
+**Decision:** Use `@pixiv/three-vrm` as the rendering foundation; use Open VRM Companion and AIRI as implementation references, not as whole-app replacements.
+
+## Current branch finding
+
+The current `app/src/main/assets/yara_avatar.html` draws a static SVG portrait. It is not a VRM renderer and has no skeletal rig, 3D scene, VRM expression controller, animation mixer, or model asset. The page itself says the dedicated 3D model is not ready.
+
+The current Android WebView already uses `WebViewAssetLoader` and disables JavaScript, file access, and content access. This is a useful secure baseline for local assets, but a 3D renderer will require JavaScript. Enabling it must be paired with strict local-resource and navigation restrictions.
+
+## Candidate comparison
+
+| Candidate | Verified strengths | Limitations for ROSHA | Decision |
+|---|---|---|---|
+| [pixiv/three-vrm](https://github.com/pixiv/three-vrm) | Dedicated VRM loader for Three.js; MIT; version 3.6.1 reviewed; HTML usage documented with Three.js and GLTFLoader | Rendering library only; does not provide Yara's model, app UI, provider routing, or voice pipeline | **Adopt as the renderer dependency after bundling and Android WebView validation** |
+| [trisanap/open-vrm-companion](https://github.com/trisanap/open-vrm-companion) | MIT; working 3D VRM companion example; Three.js + three-vrm v3; emotion expressions, BVH animations, blink, gaze and mouth movement; README states mobile use with HTTPS/Tailscale | Python Flask backend and Groq/Tavily-oriented app architecture; not a native Android module; sample VRM and animation assets have separate licensing; agent file operations must not be copied as-is | **Use as a reference for animation/state behavior only** |
+| [moeru-ai/airi](https://github.com/moeru-ai/airi) | MIT main license; broad companion architecture; browser/WebView and mobile/PWA work; VRM, Live2D, audio pipelines, plugin system, multi-provider support | Large Vue/TypeScript monorepo; desktop-first features and native integrations; mobile Stage Pocket is experimental and documented with iOS commands; not a drop-in Android library | **Use for architecture and interaction ideas, not wholesale porting** |
+| [moeru-ai/chat](https://github.com/moeru-ai/chat) | MIT; focused VRM/WebXR experience | Primarily VR/MR/WebXR; target devices are VR headsets, not Android phone integration | **Reference only** |
+
+## Licensing notes
+
+- `@pixiv/three-vrm` is MIT. Preserve the copyright and license notice when distributing it.
+- Open VRM Companion is MIT, but its README identifies its sample VRM as a VRoid Studio asset and says to bring a model whose license permits the intended use.
+- Open VRM Companion's BVH files are derived from Mixamo and subject to Adobe's Mixamo terms; do not copy those animation files into ROSHA without a separate license review.
+- AIRI's root repository is MIT, but third-party resources and subprojects still require individual license checks.
+- No avatar model, BVH animation, or source code from these projects has been copied into ROSHA.
+
+## Recommended Android implementation
+
+### 1. Runtime
+
+- Pin compatible versions of Three.js and `@pixiv/three-vrm`; do not use unpinned CDN imports.
+- Bundle the runtime locally into Android assets (for example with Vite/esbuild) so avatar rendering works offline and does not fetch executable code from a CDN.
+- Start with `WebGLRenderer`, not WebGPU, for the Galaxy A52 compatibility baseline.
+- Load the approved Yara `.vrm` from the local asset path exposed by `WebViewAssetLoader`.
+- Use VRM 1.0 where the approved model supports it; verify VRM 0.x compatibility only if the supplied model requires it.
+
+### 2. WebView security
+
+- Keep `allowFileAccess=false` and `allowContentAccess=false`.
+- Keep all JS, model, textures, and animation assets local.
+- Add an explicit navigation allowlist for the appassets origin; block all other navigations and external scripts.
+- Do not expose a generic JavaScript-to-Kotlin bridge. Expose only narrow, typed avatar-state methods.
+- Enable JavaScript only after the local runtime and navigation restrictions are in place.
+- Handle WebGL context loss, renderer disposal, Activity lifecycle, and repeated WebView creation.
+
+### 3. Avatar state contract
+
+The Kotlin UI should send only a small state payload to the local renderer:
+
+- `idle`
+- `listening`
+- `thinking`
+- `speaking`
+- `error`
+
+The renderer should own:
+- VRM load and disposal;
+- idle breathing and subtle head movement;
+- blink timing and eye look-at;
+- expression selection/fading;
+- mouth/viseme animation;
+- optional VRMA/BVH action playback.
+
+The existing `YaraVoice.onMouthLevel` callback can provide a first amplitude signal for mouth movement. It is not phoneme-level lip sync; viseme-level synchronization requires phoneme timing or a dedicated viseme stream.
+
+### 4. Performance targets
+
+- Begin with one character, one scene, one key light, and no expensive post-processing.
+- Use bounded texture dimensions and compressed textures where the model pipeline permits.
+- Target stable 30 FPS on the Galaxy A52 before adding effects.
+- Pause the render loop when the app is backgrounded or the avatar view is not visible.
+- Keep a clear load/error state if the VRM cannot be parsed; do not silently substitute the static SVG as if 3D were complete.
+
+## Work that can proceed now
+
+1. Build a minimal local Three.js + three-vrm WebGL test page with no external network dependencies.
+2. Add a strict WebView navigation policy and a narrow state bridge.
+3. Add a renderer contract test and lifecycle handling.
+4. Keep the approved Yara VRM asset as a separate gated dependency.
+
+## Work blocked on a user-owned asset
+
+The renderer can be implemented without deciding Yara's appearance, but a genuine Yara avatar cannot be completed without an approved Yara VRM model. The sample VRM from another repository must not be presented as Yara. Model creation or paid generation must remain separate from this code task and must not start without the required reference asset and cost approval.
