@@ -51,7 +51,7 @@ class YaraMemoryStore(context: Context) : SQLiteOpenHelper(
         val clean = content.trim().replace(Regex("\\s+"), " ")
         require(clean.length in 3..2000) { "متن حافظه باید بین ۳ تا ۲۰۰۰ نویسه باشد." }
         val safeProject = project.trim().ifBlank { "general" }.take(80)
-        val existing = list().firstOrNull {
+        val existing = list(limit = 500).firstOrNull {
             it.project == safeProject && normalize(it.content) == normalize(clean)
         }
         val now = System.currentTimeMillis()
