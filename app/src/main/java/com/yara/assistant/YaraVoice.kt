@@ -323,6 +323,7 @@ class YaraVoice(
         recognizer?.let { speech -> runCatching { speech.cancel(); speech.destroy() } }
         recognizer = null
         onListeningChanged?.invoke(false)
+        onStatus?.invoke("")
     }
 
     fun release() {
