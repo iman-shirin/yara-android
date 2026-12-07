@@ -26,7 +26,7 @@ class YaraToolHost(context: Context) {
     private val registry = AgentToolRegistry(
         listOf(
             object : AgentTool {
-                override val descriptor = ToolDescriptor("memory.list", ToolRisk.READ_ONLY)
+                override val descriptor = ToolDescriptor("memory.list", ToolRisk.READ_ONLY, description = "List saved long-term memories. Read-only; does not modify memory.")
 
                 override suspend fun execute(invocation: ToolInvocation): AgentToolResult {
                     requireEmptyArguments(invocation)
@@ -40,7 +40,12 @@ class YaraToolHost(context: Context) {
                 }
             },
             object : AgentTool {
-                override val descriptor = ToolDescriptor("memory.search", ToolRisk.READ_ONLY)
+                override val descriptor = ToolDescriptor(
+                    "memory.search",
+                    ToolRisk.READ_ONLY,
+                    description = "Search saved long-term memories using a short text query. Read-only.",
+                    inputSchemaJson = """{"type":"object","additionalProperties":false,"required":["query"],"properties":{"query":{"type":"string","minLength":2,"maxLength":240}}}"""
+                )
 
                 override suspend fun execute(invocation: ToolInvocation): AgentToolResult {
                     val args = parseArguments(invocation, setOf("query"))
@@ -55,7 +60,7 @@ class YaraToolHost(context: Context) {
                 }
             },
             object : AgentTool {
-                override val descriptor = ToolDescriptor("reminders.list", ToolRisk.READ_ONLY)
+                override val descriptor = ToolDescriptor("reminders.list", ToolRisk.READ_ONLY, description = "List active reminders and due times. Read-only.")
 
                 override suspend fun execute(invocation: ToolInvocation): AgentToolResult {
                     requireEmptyArguments(invocation)
@@ -72,7 +77,12 @@ class YaraToolHost(context: Context) {
                 }
             },
             object : AgentTool {
-                override val descriptor = ToolDescriptor("tasks.list", ToolRisk.READ_ONLY)
+                override val descriptor = ToolDescriptor(
+                    "tasks.list",
+                    ToolRisk.READ_ONLY,
+                    description = "List pending or completed tasks. Read-only.",
+                    inputSchemaJson = """{"type":"object","additionalProperties":false,"required":["completed"],"properties":{"completed":{"type":"boolean"}}}"""
+                )
 
                 override suspend fun execute(invocation: ToolInvocation): AgentToolResult {
                     val args = parseArguments(invocation, setOf("completed"))
