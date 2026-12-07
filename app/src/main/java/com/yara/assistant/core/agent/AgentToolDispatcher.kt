@@ -1,9 +1,12 @@
 package com.yara.assistant.core.agent
 
+import kotlinx.coroutines.CancellationException
+
 sealed interface AgentToolDispatchResult {
     data class Completed(val result: AgentToolResult) : AgentToolDispatchResult
     data class ApprovalRequired(val reason: String) : AgentToolDispatchResult
     data class Blocked(val reason: String) : AgentToolDispatchResult
+    data object Failed : AgentToolDispatchResult
 }
 
 /**
@@ -47,6 +50,13 @@ class AgentToolDispatcher(
             return AgentToolDispatchResult.Blocked("Single-use approval was already consumed or is unavailable.")
         }
 
-        return AgentToolDispatchResult.Completed(tool.execute(invocation))
+        val result = try {
+            tool.execute(invocation)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return AgentToolDispatchResult.Failed
+        }
+        return AgentToolDispatchResult.Completed(result)
     }
 }
