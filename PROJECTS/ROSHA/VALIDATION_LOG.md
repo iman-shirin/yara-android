@@ -1,5 +1,18 @@
 # ROSHA — Validation Log
 
+## Build 399
+
+- Workflow: [Build Android APK #399](https://github.com/iman-shirin/yara-android/actions/runs/47916393437)
+- Commit built: `79cd8ac613a6feecaf0348f5e5b3da031c342c4f`
+- Result: **success**
+- Gradle configuration, unit tests (including Private LM IPv4/IPv6/Tailscale and unsafe-URL tests), test report verification, debug APK assembly and artifact upload: passed
+- Artifact: `Yara-Android-debug-399` (Artifact ID `16103830640`)
+- Extracted APK size: 43,624,586 bytes
+- APK SHA-256: `454f80a5327856f7963d00919349e15e52e184e9b092f0134db85252f64a32cf`
+- The extracted APK hash was independently recomputed and matched the workflow checksum file.
+
+Build 399 is the current verified debug candidate. It includes local-only avatar WebView restrictions, Private LM HTTP restrictions and the read-only tool host. No physical-device install test has yet been performed.
+
 ## Build 391
 
 - Workflow: [Build Android APK #391](https://github.com/iman-shirin/yara-android/actions/runs/47916006026)
