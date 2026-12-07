@@ -32,4 +32,19 @@ class YaraMemoryCommandParserTest {
         assertNull(YaraMemoryCommandParser.parse("به خاطر بسپار"))
         assertNull(YaraMemoryCommandParser.parse("فراموش کن:"))
     }
+    @Test
+    fun parsesExplicitMemorySearchCommand() {
+        assertEquals(
+            YaraMemoryCommand.Search("ترجیحات زبان فارسی"),
+            YaraMemoryCommandParser.parse("جستجو در حافظه: ترجیحات زبان فارسی")
+        )
+    }
+
+    @Test
+    fun rejectsEmptyOrOversizedMemorySearchCommand() {
+        assertNull(YaraMemoryCommandParser.parse("جستجو در حافظه"))
+        assertNull(YaraMemoryCommandParser.parse("جستجو در حافظه: x"))
+        assertNull(YaraMemoryCommandParser.parse("جستجو در حافظه: " + "الف".repeat(241)))
+    }
+
 }
