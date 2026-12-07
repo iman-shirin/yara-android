@@ -29,7 +29,7 @@ This register distinguishes working foundations from features that are only desi
 3. **Tool argument schemas are not centralized.** Each concrete tool must validate and canonicalize its own arguments. A hash is only meaningful if the canonicalization contract is deterministic and validated before approval.
 4. **No real tools are registered in the current app flow.** The policy/registry/dispatcher are a foundation, not evidence that agent tool execution is live.
 
-**Required before enabling tools:** trusted approval issuance, atomic single-use consumption, schema validation, bounded execution time, cancellation handling, audit events, and tests for concurrency/replay.
+**Required before enabling write-capable or model-selected tools:** trusted approval issuance, atomic single-use consumption, schema validation, bounded execution time, cancellation handling, audit events, and tests for concurrency/replay. The current read-only tools do not request user approval because they do not mutate data.
 
 ### P1 — Voice privacy and reliability
 
@@ -50,7 +50,8 @@ This register distinguishes working foundations from features that are only desi
 ### P1 — Agent orchestration and tool lifecycle
 
 - The current chat path in `MainActivity.kt` directly parses memory, reminder, task and web-search commands.
-- The new agent tool interfaces are not yet wired into this flow.
+- A new `YaraToolHost` now routes four existing read-only operations through the registry and dispatcher: `memory.list`, `memory.search`, `reminders.list`, and `tasks.list`.
+- This is not yet a model-driven agent loop: the model cannot issue structured tool calls, and no write-capable tool is registered.
 - There is no unified planner/executor loop, structured tool-call parser, execution timeout policy, per-tool permission manifest, or durable audit trail.
 
 **Required:** extract command handling from the activity, adapt existing safe operations into explicit tools, and route all future device-affecting actions through the dispatcher.
@@ -94,7 +95,7 @@ This register distinguishes working foundations from features that are only desi
 1. Finish CI for the latest policy-hardening commit and inspect the resulting artifact.
 2. Add focused tests for approval replay, malformed digests, expiry boundaries, and dispatcher concurrency.
 3. Extract the current command handling from `MainActivity` without changing behavior.
-4. Add a trusted approval UI/store and only then register low-risk existing tools.
+4. Add a trusted approval UI/store and only then register write-capable or model-selected tools.
 5. Audit STT processing mode and TTS model integrity.
 6. Compare VRM candidates and implement the real 3D avatar.
 7. Add provider adapters/capabilities and scoped memory retrieval.
