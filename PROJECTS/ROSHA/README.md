@@ -67,6 +67,7 @@
 - [ثبت شکاف‌های پیاده‌سازی و اولویت اصلاح](IMPLEMENTATION_GAP_REGISTER.md)
 - [ارزیابی runtime آواتار VRM و گزینه‌های متن‌باز](AVATAR_RUNTIME_EVALUATION.md)
 - [گزارش ساخت‌ها و اعتبارسنجی APK](VALIDATION_LOG.md)
+- [چک‌لیست آزمون روی Galaxy A52](INSTALLATION_TEST_CHECKLIST.md)
 - جدول تطبیق Aether با یارا
 - فهرست قابلیت‌های قابل استفاده و ریسک‌ها
 - ماتریس مجوزها و وابستگی‌ها
