@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                     var input by remember { mutableStateOf("") }
                     var busy by remember { mutableStateOf(false) }
                     val context = LocalContext.current
-                    val voice = remember { YaraVoice(context) }
+                    val voice = remember { YaraVoice(context) { prefs.remoteSpeechRecognitionAllowed } }
                     var listening by remember { mutableStateOf(false) }
                     var speaking by remember { mutableStateOf(false) }
                     var voiceError by remember { mutableStateOf<String?>(null) }
@@ -512,6 +512,7 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
     var privateAllowCloudFallback by remember { mutableStateOf(prefs.privateAllowCloudFallback) }
     var fallback by remember { mutableStateOf(prefs.fallbackEnabled) }
     var shareMemories by remember { mutableStateOf(prefs.shareMemoriesWithProviders) }
+    var remoteSpeechRecognition by remember { mutableStateOf(prefs.remoteSpeechRecognitionAllowed) }
     var primaryProviderId by remember { mutableStateOf(prefs.primaryProviderId) }
     var error by remember { mutableStateOf("") }
 
@@ -575,7 +576,14 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
                     Checkbox(checked = shareMemories, onCheckedChange = { shareMemories = it })
                     Text("ارسال حافظهٔ مرتبط به ارائه‌دهندهٔ انتخاب‌شده")
                 }
-                Text("انتقال خودکار روی خطاهای احراز هویت، سهمیه یا محدودیت نرخ انجام نمی‌شود. ارسال حافظه خاموش است مگر آنکه آن را روشن کنی. کلیدها در Android Keystore نگهداری می‌شوند.", style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = remoteSpeechRecognition,
+                        onCheckedChange = { remoteSpeechRecognition = it }
+                    )
+                    Text("اجازهٔ تشخیص گفتار راه‌دور؛ ممکن است صدای ضبط‌شده به سرویس بیرونی ارسال شود")
+                }
+                Text("تشخیص گفتار روی دستگاه در اولویت است. تشخیص راه‌دور فقط با فعال‌کردن گزینهٔ بالا مجاز می‌شود. انتقال خودکار مدل روی خطاهای احراز هویت، سهمیه یا محدودیت نرخ انجام نمی‌شود. ارسال حافظه خاموش است مگر آنکه آن را روشن کنی. کلیدها در Android Keystore نگهداری می‌شوند.", style = MaterialTheme.typography.bodySmall)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -587,7 +595,7 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
                         geminiBase, geminiModel, geminiKey,
                         openaiBase, openaiModel, openaiKey,
                         privateBase, privateModel, privateKey,
-                        fallback, primaryProviderId, privateAllowCloudFallback, shareMemories
+                        fallback, primaryProviderId, privateAllowCloudFallback, shareMemories, remoteSpeechRecognition
                     )
                 }.onSuccess { close() }
                     .onFailure { error = it.message ?: "ذخیره تنظیمات ناموفق بود." }
