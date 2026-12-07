@@ -38,4 +38,15 @@ class PrivateEndpointPolicyTest {
         assertNotNull(PrivateEndpointPolicy.validationError("http://172.32.0.1:11434/v1"))
         assertNotNull(PrivateEndpointPolicy.validationError("http://192.0.2.10:11434/v1"))
     }
+    @Test
+    fun acceptsIpv6LoopbackAndLocalAddresses() {
+        listOf(
+            "http://[::1]:11434/v1",
+            "http://[fd00::1]:11434/v1",
+            "http://[fe80::1]:11434/v1"
+        ).forEach { url ->
+            assertNull("$url should be allowed", PrivateEndpointPolicy.validationError(url))
+        }
+    }
+
 }
