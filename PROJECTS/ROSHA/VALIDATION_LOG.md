@@ -1,5 +1,18 @@
 # ROSHA — Validation Log
 
+## Build 333
+
+- Workflow: [Build Android APK #333](https://github.com/iman-shirin/yara-android/actions/runs/47912869054)
+- Commit built: `02965c591d15d13c76373c3c29959d987291d833`
+- Result: **success**
+- Gradle configuration, unit tests, test report verification, debug APK assembly and artifact upload: passed
+- Artifact: `Yara-Android-debug-333` (Artifact ID `16101423877`)
+- Extracted APK size: 43,624,586 bytes
+- APK SHA-256: `1abf4e03f4cd7eaa807d1841530ca0148626e1301b24d51ca4926ecc5544333a`
+- The extracted APK hash was independently recomputed and matched the workflow checksum file.
+
+Build 333 includes the strict approval and speech-privacy changes plus bounded TTS archive download/extraction. It predates the subsequent `YaraToolHost` read-only integration.
+
 ## Build 329
 
 - Workflow: [Build Android APK #329](https://github.com/iman-shirin/yara-android/actions/runs/47912068613)
