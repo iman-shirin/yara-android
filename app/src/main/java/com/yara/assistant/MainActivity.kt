@@ -5,6 +5,8 @@ import org.json.JSONObject
 import android.os.Build
 import android.webkit.WebView
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import android.Manifest
 import android.content.pm.PackageManager
@@ -50,6 +52,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { YaraPreferences(this) }
@@ -488,9 +491,35 @@ private fun YaraAvatar(modifier: Modifier = Modifier) {
                 settings.domStorageEnabled = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
+                settings.allowFileAccessFromFileURLs = false
+                settings.allowUniversalAccessFromFileURLs = false
+                settings.blockNetworkLoads = true
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.setSupportMultipleWindows(false)
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.safeBrowsingEnabled = true
                 webViewClient = object : WebViewClient() {
-                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
-                        assetLoader.shouldInterceptRequest(request.url)
+                    private fun isLocalAsset(url: android.net.Uri): Boolean =
+                        url.scheme == "https" &&
+                            url.host == "appassets.androidplatform.net" &&
+                            url.path?.startsWith("/assets/") == true
+
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                        !isLocalAsset(request.url)
+
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                        if (isLocalAsset(request.url)) {
+                            return assetLoader.shouldInterceptRequest(request.url)
+                        }
+                        return WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            403,
+                            "Blocked",
+                            emptyMap(),
+                            ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
                 }
                 webViewRef.value = this
                 loadUrl("https://appassets.androidplatform.net/assets/yara_avatar.html")
