@@ -12,13 +12,21 @@
 - کلیدها و حافظه در لایه امن برنامه باقی می‌مانند؛ هیچ API key در سورس یا APK ثابت نمی‌شود.
 - هر اقتباس upstream باید با commit، مسیر فایل، مجوز و تغییرات محلی ثبت شود؛ فعلاً کدی از Aether کپی نشده است.
 
+## مرجع ممیزی Aether
+
+- مخزن: [aether-aiagent/aether](https://github.com/aether-aiagent/aether)
+- شاخه بررسی‌شده: `main`
+- commit بررسی‌شده: `1217dae3280982137410b96eaa38fc17527138d3` (2026-11-27، پیام انتشار Aether 3.0؛ commit امضای تأییدشده ندارد)
+- فایل‌های بررسی‌شده شامل `AgentEngine.kt`، `Tool.kt`، `ShellPolicy.kt`، `WorkspaceTrust.kt`، `MemoryPolicy.kt`، `ModelCapabilities.kt` و `FallbackPolicy.kt` هستند.
+- بررسی سورس برای تحلیل معماری بوده است؛ هیچ کد Aether در این پیاده‌سازی کپی نشده است.
+
 ## تصمیم‌های اولیه بر اساس ممیزی
 
 | حوزه | وضعیت فعلی یارا در شاخه مبنا | تصمیم روشا |
 |---|---|---|
 | Provider routing | چهار شناسه ثابت و fallback محدود | توسعه تدریجی به registry و capability-based routing؛ حفظ privacy gate فعلی |
-| Agent orchestration | حلقه ساده گفت‌وگو و فرمان‌های مستقیم | ساخت orchestrator مستقل؛ الگوگیری معماری از Aether، بدون کپی تا بررسی مجوز/امنیت |
-| Tool authorization | هنوز لایه سیاست یکپارچه و دقیق دیده نشد | پیاده‌سازی مستقل fail-closed با تأیید مقید به آرگومان |
+| Agent orchestration | حلقه ساده گفت‌وگو و فرمان‌های مستقیم | ساخت orchestrator مستقل؛ استفاده از الگوهای AgentEngine/ToolRegistry در طراحی، بدون کپی کد |
+| Tool authorization | هنوز لایه سیاست یکپارچه و دقیق دیده نشد | هسته fail-closed با تأیید مقید به نام ابزار و آرگومان پیاده‌سازی شد؛ اتصال به اجرا و مصرف اتمیک مجوز باقی است |
 | Memory | SQLite + AES-GCM/Android Keystore؛ بازیابی واژگانی | حفظ رمزنگاری؛ افزودن retrieval رتبه‌بندی‌شده و ایندکس فقط روی متن رمزگشایی‌شده در حافظه |
 | Voice | sherpa-onnx در وابستگی‌ها و YaraVoice | حفظ مسیر فارسی؛ ارزیابی VAD/streaming و آزمون دستگاه قبل از تعویض |
 | Avatar | WebView asset فعلی | نگه‌داشتن بسته فعلی؛ بررسی Open VRM Companion/AIRI برای VRM و lip-sync، بدون جایگزینی هویت هنری |
@@ -31,6 +39,14 @@
 - [AIRI](https://github.com/moeru-ai/airi): companion، آواتار و تعامل زنده؛ باید سازگاری Android و مجوز تمام دارایی‌ها جداگانه بررسی شود.
 - [Open VRM Companion](https://github.com/trisanap/open-vrm-companion): مسیر فنی VRM/Three.js و تعامل آواتار؛ مناسب بررسی به‌عنوان جزء WebView، نه هسته اندروید.
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx): مسیر گفتار محلی موجود در وابستگی‌های یارا؛ حفظ آن تا مقایسه عملی فارسی.
+
+## نکات امنیتی حاصل از بررسی Aether
+
+- Aether چند سطح مجوز دارد؛ از جمله `FULL_ACCESS` که در توضیح کد، لایه‌های sandbox و برخی کنترل‌های ابزار را خاموش می‌کند. این حالت نباید به روشا منتقل شود.
+- `WorkspaceTrust` در Aether حالت‌های `ASK_CHANGES`، `ASK_NEW`، `TRUST_ALL` و `BLOCK_ALL` دارد و برای سرورها/پلاگین‌ها hash نگه می‌دارد. روشا باید از اعتماد دائمی و گسترده پرهیز کند و مجوزها را به نسخه دقیق کد/آرگومان محدود کند.
+- `ToolRegistry` و `AgentEngine` الگوی مفیدی برای جداسازی ابزار از ارکستریتور هستند؛ اما سیاست‌های اجرای فرمان و Full Access نیازمند بازطراحی مستقل‌اند.
+- `MemoryPolicy` در Aether تفکیک CHAT/CODE/SHARED و مالکیت عامل را نشان می‌دهد؛ این الگوی جداسازی دامنه قابل اقتباس است، ولی جایگزین رمزنگاری AES-GCM موجود یارا نیست.
+- `ModelCapabilities` و `FallbackPolicy` الگوی مناسب‌تری از انتخاب ثابت چهار ارائه‌دهنده دارند؛ روشا باید قابلیت‌های واقعی مدل را از metadata تأییدنشده جدا کند و fallback ابری از Private LM را همچنان با رضایت صریح کنترل کند.
 
 ## پیاده‌سازی انجام‌شده در این مرحله
 
