@@ -75,10 +75,18 @@ object AgentExecutionPolicy {
         if (approval.toolName != invocation.toolName) {
             return ToolAuthorization.Denied("Approval is for a different tool.")
         }
-        if (approval.expiresAtEpochMillis < nowEpochMillis) {
+        if (approval.expiresAtEpochMillis <= nowEpochMillis) {
             return ToolAuthorization.Denied("Approval has expired.")
         }
-        if (!constantTimeEquals(
+        if (registeredTool.risk == ToolRisk.SENSITIVE ||
+            registeredTool.risk == ToolRisk.DESTRUCTIVE
+        ) {
+            if (!approval.singleUse) {
+                return ToolAuthorization.Denied("Sensitive approvals must be single-use.")
+            }
+        }
+        if (!approval.argumentsSha256.matches(Regex("[0-9a-fA-F]{64}")) ||
+            !constantTimeEquals(
                 approval.argumentsSha256.lowercase(),
                 sha256(invocation.canonicalArguments)
             )
