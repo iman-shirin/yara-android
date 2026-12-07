@@ -77,7 +77,7 @@ This register distinguishes working foundations from features that are only desi
 
 ### P2 — UI and maintainability
 
-- `MainActivity.kt` currently owns conversation state, voice lifecycle, command parsing, reminders, tasks, memory calls, provider calls, and settings presentation.
+- `MainActivity.kt` still owns conversation state, voice lifecycle, command parsing, provider calls and settings presentation. Chat archive, memory, reminder and task storage operations have been moved to `Dispatchers.IO` where they are invoked from coroutine paths.
 - This increases regression risk and makes feature-level tests difficult.
 
 **Required:** move orchestration into a ViewModel/use-case layer and keep Compose screens focused on rendering and user interaction.
