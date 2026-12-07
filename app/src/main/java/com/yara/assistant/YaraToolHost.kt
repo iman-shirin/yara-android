@@ -125,6 +125,8 @@ class YaraToolHost(context: Context) {
                     "این عملیات به تأیید صریح نیاز دارد: ${result.reason}"
                 is AgentToolDispatchResult.Blocked ->
                     "اجرای ابزار مسدود شد: ${result.reason}"
+                AgentToolDispatchResult.Failed ->
+                    "اجرای ابزار ناموفق بود؛ داده‌ها تغییر داده نشدند."
             }
         }
 
