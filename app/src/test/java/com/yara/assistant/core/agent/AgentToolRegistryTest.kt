@@ -60,4 +60,18 @@ class AgentToolRegistryTest {
         assertTrue(result.success)
         assertEquals("match", result.output)
     }
+    @Test
+    fun registryPreservesToolDescriptionAndInputSchema() {
+        val schema = """{"type":"object","required":["query"]}"""
+        val descriptor = ToolDescriptor(
+            name = "memory.search",
+            risk = ToolRisk.READ_ONLY,
+            description = "Search saved memories.",
+            inputSchemaJson = schema
+        )
+        val registered = AgentToolRegistry(listOf(StubTool(descriptor, "found")))
+        assertEquals("Search saved memories.", registered.find("memory.search")?.descriptor?.description)
+        assertEquals(schema, registered.find("memory.search")?.descriptor?.inputSchemaJson)
+    }
+
 }
