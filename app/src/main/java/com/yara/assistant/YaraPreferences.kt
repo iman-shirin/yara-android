@@ -81,8 +81,8 @@ class YaraPreferences(context: Context) {
         require(openaiBase.startsWith("https://", true)) { "نشانی OpenAI باید با HTTPS شروع شود." }
         require(openaiModel.isNotBlank()) { "نام مدل OpenAI خالی است." }
         val normalizedPrivateBase = privateBase.trim()
-        require(normalizedPrivateBase.startsWith("http://", true) || normalizedPrivateBase.startsWith("https://", true)) {
-            "نشانی Private LM باید با http:// یا https:// شروع شود."
+        PrivateEndpointPolicy.validationError(normalizedPrivateBase)?.let { message ->
+            throw IllegalArgumentException(message)
         }
         require(privateModel.isNotBlank()) { "نام مدل Private LM خالی است." }
         require(primaryProviderId in YaraProviderRouter.SUPPORTED_PROVIDERS) { "سرویس اصلی معتبر نیست." }
