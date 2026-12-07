@@ -71,7 +71,7 @@ This register distinguishes working foundations from features that are only desi
 - Memory records are encrypted at rest, which must be preserved.
 - Retrieval is currently lexical token overlap over at most 500 decrypted records; it is not semantic retrieval.
 - Project scoping exists in the record schema but is not yet surfaced as a first-class user-controlled memory scope in the current chat flow.
-- Deduplication scans a bounded list, so an older duplicate may not be found in a large archive.
+- Deduplication now scans up to 500 records (rather than the default 100); duplicates older than that bound may still be missed in very large archives.
 
 **Required:** explicit CHAT/PROJECT/SHARED scopes, access filters before context assembly, explainable retrieval, bounded indexing in memory only, and regression tests that prove plaintext is not persisted.
 
