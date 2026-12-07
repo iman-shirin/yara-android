@@ -100,10 +100,12 @@ class YaraVoice(
                 override fun onEndOfSpeech() { onListeningChanged?.invoke(false) }
                 override fun onError(error: Int) {
                     onListeningChanged?.invoke(false)
+                    onStatus?.invoke("")
                     this@YaraVoice.onError?.invoke("تشخیص گفتار انجام نشد (کد $error). دوباره تلاش کن.")
                 }
                 override fun onResults(results: Bundle?) {
                     onListeningChanged?.invoke(false)
+                    onStatus?.invoke("")
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     if (text.isNotBlank()) onResult?.invoke(text)
                     else this@YaraVoice.onError?.invoke("گفتاری تشخیص داده نشد.")
