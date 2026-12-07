@@ -598,7 +598,7 @@ private fun SettingsDialog(prefs: YaraPreferences, close: () -> Unit) {
                 Text("Ollama / LM Studio / llama.cpp / vLLM با API سازگار OpenAI. نمونه: http://192.168.1.20:11434/v1",
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(privateBase, { privateBase = it }, label = { Text("نشانی پایه Private LM") }, singleLine = true)
-                Text("برای حفظ امنیت، نشانی HTTP فقط برای localhost و شبکهٔ خصوصی مجاز است؛ سرور عمومی باید HTTPS داشته باشد.", style = MaterialTheme.typography.bodySmall)
+                Text("در نسخهٔ آزمایشی، HTTP فقط برای localhost و شبکهٔ خصوصی مجاز است؛ نسخهٔ انتشار برای Private LM به HTTPS نیاز دارد.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(privateModel, { privateModel = it }, label = { Text("نام مدل محلی") }, singleLine = true)
                 OutlinedTextField(privateKey, { privateKey = it }, label = { Text("کلید API (اختیاری)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
 
