@@ -294,7 +294,8 @@ class MainActivity : ComponentActivity() {
                                         showConversation = true
                                         busy = true
                                         lifecycleScope.launch {
-                                            runCatching { withContext(Dispatchers.IO) { store.save(lines) } }
+                                            val userHistorySnapshot = lines
+                                            runCatching { withContext(Dispatchers.IO) { store.save(userHistorySnapshot) } }
                                                 .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
                                             val memoryStore = YaraMemoryStore(context)
                                             val reply = runCatching {
@@ -387,7 +388,8 @@ class MainActivity : ComponentActivity() {
 
                                             }.getOrElse { "انجام درخواست ناموفق بود: ${it.message}" }
                                             lines = lines + ChatLine("assistant", reply)
-                                            runCatching { withContext(Dispatchers.IO) { store.save(lines) } }
+                                            val assistantHistorySnapshot = lines
+                                            runCatching { withContext(Dispatchers.IO) { store.save(assistantHistorySnapshot) } }
                                                 .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
                                             if (voiceOutput && !reply.startsWith("اتصال به مدل برقرار نشد:")) voice.speak(reply)
                                             busy = false
