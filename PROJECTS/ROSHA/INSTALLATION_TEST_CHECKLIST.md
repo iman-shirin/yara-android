@@ -32,8 +32,9 @@
 
 4. **Tasks and reminders**
    - Send: `کار جدید: آزمون روشا`
-   - List pending tasks using the existing task-list command.
-   - Create a reminder with a time a few minutes ahead, grant notification permission if requested, and confirm it is scheduled.
+   - Send `کارها` to list pending tasks and `کارهای انجام‌شده` to list completed tasks.
+   - Send `یادآوری‌ها` to list reminders.
+   - Create a reminder with `یادآوری فردا ساعت 09:30 | متن یادآوری` or `یادآوری YYYY-MM-DD HH:MM | متن یادآوری`, using a future time. Grant notification permission if requested and confirm it is scheduled.
    - Do not test deletion of real reminders or tasks during this pass.
 
 5. **Speech privacy**
