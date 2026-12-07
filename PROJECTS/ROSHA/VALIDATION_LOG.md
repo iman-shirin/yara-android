@@ -1,5 +1,18 @@
 # ROSHA — Validation Log
 
+## Build 391
+
+- Workflow: [Build Android APK #391](https://github.com/iman-shirin/yara-android/actions/runs/47916006026)
+- Commit built: `be8062d230211f75ab79c1329f2872235f1695bf`
+- Result: **success**
+- Gradle configuration, unit tests (including Private LM endpoint policy tests), test report verification, debug APK assembly and artifact upload: passed
+- Artifact: `Yara-Android-debug-391` (Artifact ID `16101294018`)
+- Extracted APK size: 43,624,586 bytes
+- APK SHA-256: `57c4e2c3b7c63bfbfcaaa6a576fffd3cce42757a0687967abcbbcb0998fe9832`
+- The extracted APK hash was independently recomputed and matched the workflow checksum file.
+
+Build 391 predates the subsequent Tailscale shared-address allowance, stricter URL component validation, and speech-status cleanup; those changes are being validated in Build 399.
+
 ## Build 379
 
 - Workflow: [Build Android APK #379](https://github.com/iman-shirin/yara-android/actions/runs/47915276282)
