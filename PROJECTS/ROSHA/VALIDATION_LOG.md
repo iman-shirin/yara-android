@@ -1,0 +1,45 @@
+# ROSHA — Validation Log
+
+## Build 329
+
+- Workflow: [Build Android APK #329](https://github.com/iman-shirin/yara-android/actions/runs/47912068613)
+- Commit built: `bcd79ba5a1e6b566b37c3ce120c18ab9e6e82e69`
+- Branch: `project/rosha-aether-study`
+- Result: **success**
+- Gradle configuration: passed
+- Unit tests: passed; report verification passed
+- Debug APK assembly: passed
+- APK existence and SHA-256 verification: passed
+- Artifact: `Yara-Android-debug-329` (Artifact ID `16100779293`)
+- Extracted APK size: 43,624,586 bytes
+- APK SHA-256: `815e2ea164abbff3dd248247c0d3b616ac120367b7f06ee0a87953307a5ba3a4`
+- The extracted APK hash was independently recomputed and matched the workflow checksum file.
+
+Build 329 includes:
+- strict approval expiry boundary;
+- single-use-only approvals for sensitive/destructive tools;
+- malformed SHA-256 approval digest rejection;
+- concurrent single-use approval replay test;
+- on-device-first speech recognition and explicit remote recognition opt-in.
+
+## Build 325
+
+- Workflow: [Build Android APK #325](https://github.com/iman-shirin/yara-android/actions/runs/47911824968)
+- Commit built: `946861e6ebc6d9ac56e47e99322e4ae959222b10`
+- Result: **success**
+- Unit tests and report verification: passed
+- Debug APK assembly and artifact upload: passed
+
+## Build 318
+
+- Workflow: [Build Android APK #318](https://github.com/iman-shirin/yara-android/actions/runs/47909416485)
+- Commit built: `452f31f538280424ef20b2c225166117afcf39b7`
+- Result: **success**
+- Unit tests and report verification: passed
+- Debug APK assembly and artifact upload: passed
+
+## Important boundary
+
+Build 329 predates the subsequent TTS archive/extraction size-limit change in `YaraVoice.kt`. That latest source change, and the documentation commits after Build 329, still require a fresh CI run before the branch's current HEAD can be called fully verified.
+
+The APKs above are debug candidates, not signed production releases. No on-device installation or Galaxy A52 runtime test has been performed by this workflow.
