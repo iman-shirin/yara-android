@@ -33,7 +33,7 @@ This register distinguishes working foundations from features that are only desi
 
 ### P1 — Voice privacy and reliability
 
-- Speech input currently uses Android `SpeechRecognizer.createSpeechRecognizer` with `fa-IR`. This does not guarantee on-device recognition; the selected recognition service may process audio remotely.
+- Speech input now prefers Android's on-device recognizer on API 31+ when available. Remote recognition is disabled by default and requires an explicit setting; the UI warns that audio may be sent to an external service. If neither permitted mode is available, recognition is blocked rather than silently switching to remote processing.
 - The Sherpa/Piper Persian TTS path is local after its model is downloaded. The first-run archive is fetched over HTTPS, but the current implementation does not pin and verify a release checksum or enforce a strict total extraction-size limit.
 - No Galaxy A52/Android 14 audio latency, pronunciation, interruption, or offline-recognition test is recorded.
 
@@ -82,8 +82,9 @@ This register distinguishes working foundations from features that are only desi
 
 ## Current release boundary
 
-- The successful Build 318 artifact was produced from commit `452f31f...` before the latest approval-policy hardening commits.
-- Subsequent hardening adds strict expiry-at-boundary handling, rejects reusable approvals for sensitive/destructive tools, and rejects malformed SHA-256 approval digests. Its CI run must complete before calling that revision verified.
+- The successful Build 318 artifact was produced from commit `452f31f...` before the latest approval-policy and speech-privacy changes.
+- Subsequent hardening adds strict expiry-at-boundary handling, rejects reusable approvals for sensitive/destructive tools, and rejects malformed SHA-256 approval digests.
+- Speech input now has an on-device-first policy and explicit remote-recognition opt-in. The latest full CI run must complete before calling these changes verified.
 - The debug build uses an `.candidate` application ID suffix, so it can be installed alongside the existing app. It is a test candidate, not a signed production release.
 - No merge to `main`, production release, paid service activation, or device permission expansion is authorized by this work.
 
