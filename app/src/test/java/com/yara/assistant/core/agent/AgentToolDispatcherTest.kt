@@ -1,5 +1,6 @@
 package com.yara.assistant.core.agent
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -92,6 +93,40 @@ class AgentToolDispatcherTest {
         assertEquals(1, results.count { it is AgentToolDispatchResult.Completed })
         assertEquals(1, results.count { it is AgentToolDispatchResult.Blocked })
         assertEquals(1, tool.calls)
+    }
+
+    @Test
+    fun toolExceptionsAreContainedAsFailedResults() = runBlocking {
+        val tool = object : AgentTool {
+            override val descriptor = ToolDescriptor("memory.search", ToolRisk.READ_ONLY)
+            override suspend fun execute(invocation: ToolInvocation): AgentToolResult {
+                error("sensitive internal detail")
+            }
+        }
+        val dispatcher = AgentToolDispatcher(AgentToolRegistry(listOf(tool)))
+        val result = dispatcher.dispatch(
+            ToolInvocation("memory.search", """{"query":"test"}"""),
+            nowEpochMillis = 100
+        )
+        assertTrue(result is AgentToolDispatchResult.Failed)
+    }
+
+    @Test
+    fun coroutineCancellationIsNeverConvertedIntoToolFailure() = runBlocking {
+        val tool = object : AgentTool {
+            override val descriptor = ToolDescriptor("memory.search", ToolRisk.READ_ONLY)
+            override suspend fun execute(invocation: ToolInvocation): AgentToolResult {
+                throw CancellationException("cancelled")
+            }
+        }
+        val dispatcher = AgentToolDispatcher(AgentToolRegistry(listOf(tool)))
+        val error = runCatching {
+            dispatcher.dispatch(
+                ToolInvocation("memory.search", """{"query":"test"}"""),
+                nowEpochMillis = 100
+            )
+        }.exceptionOrNull()
+        assertTrue(error is CancellationException)
     }
 
 }
