@@ -183,8 +183,23 @@ class YaraVoice(
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("دریافت مدل با خطای HTTP ${response.code} روبه‌رو شد.")
             val body = response.body ?: throw IllegalStateException("پاسخ دانلود خالی است.")
+            if (body.contentLength() > MAX_TTS_ARCHIVE_BYTES) {
+                throw IllegalStateException("حجم آرشیو موتور گفتار از حد مجاز بیشتر است.")
+            }
             body.byteStream().use { input ->
-                FileOutputStream(archive).use { output -> input.copyTo(output) }
+                FileOutputStream(archive).use { output ->
+                    val buffer = ByteArray(8192)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_TTS_ARCHIVE_BYTES) {
+                            throw IllegalStateException("حجم دانلود موتور گفتار از حد مجاز بیشتر است.")
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                }
             }
         }
         val temp = File(root, "extracting")
@@ -193,6 +208,7 @@ class YaraVoice(
         BZip2CompressorInputStream(BufferedInputStream(FileInputStream(archive))).use { bz ->
             TarArchiveInputStream(bz).use { tar ->
                 var entry = tar.nextTarEntry
+                var extractedBytes = 0L
                 while (entry != null) {
                     val output = File(temp, entry.name).canonicalFile
                     if (!output.path.startsWith(temp.canonicalPath + File.separator)) {
@@ -202,7 +218,18 @@ class YaraVoice(
                         output.mkdirs()
                     } else {
                         output.parentFile?.mkdirs()
-                        FileOutputStream(output).use { stream -> tar.copyTo(stream) }
+                        FileOutputStream(output).use { stream ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = tar.read(buffer)
+                                if (count < 0) break
+                                extractedBytes += count
+                                if (extractedBytes > MAX_TTS_EXTRACTED_BYTES) {
+                                    throw IllegalStateException("حجم فایل‌های استخراج‌شده از حد مجاز بیشتر است.")
+                                }
+                                stream.write(buffer, 0, count)
+                            }
+                        }
                     }
                     entry = tar.nextTarEntry
                 }
@@ -306,5 +333,10 @@ class YaraVoice(
             runCatching { tts?.release() }
             tts = null
         }
+    }
+
+    private companion object {
+        const val MAX_TTS_ARCHIVE_BYTES = 256L * 1024 * 1024
+        const val MAX_TTS_EXTRACTED_BYTES = 512L * 1024 * 1024
     }
 }
