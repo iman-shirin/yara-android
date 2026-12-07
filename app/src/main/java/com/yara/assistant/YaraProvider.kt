@@ -58,6 +58,12 @@ class YaraProvider(private val prefs: YaraPreferences) {
 
 
     private fun request(provider: ProviderConfig, history: List<ChatLine>, message: String, memories: List<String>, webContext: String): String {
+        if (provider.id == "private") {
+            PrivateEndpointPolicy.validationError(provider.baseUrl)?.let { throw IOException(it) }
+            if (!BuildConfig.DEBUG && provider.baseUrl.startsWith("http://", ignoreCase = true)) {
+                throw IOException("نسخهٔ انتشار فقط اتصال HTTPS به Private LM را می‌پذیرد.")
+            }
+        }
         require(provider.isConfigured()) {
             if (provider.id == "private") "Private LM پیکربندی نشده است."
             else "کلید API سرویس ${provider.name} وارد نشده است."
