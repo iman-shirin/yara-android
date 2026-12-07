@@ -104,19 +104,23 @@ class MainActivity : ComponentActivity() {
                         val pending = pendingReminder
                         pendingReminder = null
                         if (pending != null) {
-                            val reminderReply = if (granted || Build.VERSION.SDK_INT < 33) {
-                                runCatching {
-                                    val reminderStore = YaraReminderStore(context)
-                                    val id = reminderStore.save(pending.first, pending.second)
-                                    reminderStore.get(id)?.let { YaraReminderScheduler(context).schedule(it) }
-                                    "یادآوری ثبت شد: ${pending.first}"
-                                }.getOrElse { "ثبت یادآوری ناموفق بود: ${it.message}" }
-                            } else {
-                                "مجوز اعلان داده نشد؛ یادآوری ثبت نشد. از تنظیمات اندروید مجوز اعلان یارا را فعال کن."
-                            }
-                            lines = lines + ChatLine("assistant", reminderReply)
                             lifecycleScope.launch {
-                                runCatching { withContext(Dispatchers.IO) { store.save(lines) } }
+                                val reminderReply = if (granted || Build.VERSION.SDK_INT < 33) {
+                                    runCatching {
+                                        val reminder = withContext(Dispatchers.IO) {
+                                            val reminderStore = YaraReminderStore(context)
+                                            val id = reminderStore.save(pending.first, pending.second)
+                                            reminderStore.get(id)
+                                        }
+                                        reminder?.let { YaraReminderScheduler(context).schedule(it) }
+                                        "یادآوری ثبت شد: ${pending.first}"
+                                    }.getOrElse { "ثبت یادآوری ناموفق بود: ${it.message}" }
+                                } else {
+                                    "مجوز اعلان داده نشد؛ یادآوری ثبت نشد. از تنظیمات اندروید مجوز اعلان یارا را فعال کن."
+                                }
+                                lines = lines + ChatLine("assistant", reminderReply)
+                                val historySnapshot = lines
+                                runCatching { withContext(Dispatchers.IO) { store.save(historySnapshot) } }
                                     .onFailure { chatStorageError = "ذخیرهٔ تاریخچه متوقف شد تا داده‌های قبلی حفظ شوند." }
                             }
                         }
