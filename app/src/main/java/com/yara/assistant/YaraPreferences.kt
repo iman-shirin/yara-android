@@ -84,6 +84,9 @@ class YaraPreferences(context: Context) {
         PrivateEndpointPolicy.validationError(normalizedPrivateBase)?.let { message ->
             throw IllegalArgumentException(message)
         }
+        if (!BuildConfig.DEBUG && normalizedPrivateBase.startsWith("http://", true)) {
+            throw IllegalArgumentException("نسخهٔ انتشار فقط اتصال HTTPS به Private LM را می‌پذیرد.")
+        }
         require(privateModel.isNotBlank()) { "نام مدل Private LM خالی است." }
         require(primaryProviderId in YaraProviderRouter.SUPPORTED_PROVIDERS) { "سرویس اصلی معتبر نیست." }
 
