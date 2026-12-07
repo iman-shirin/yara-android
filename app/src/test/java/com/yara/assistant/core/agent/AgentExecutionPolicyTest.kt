@@ -97,4 +97,59 @@ class AgentExecutionPolicyTest {
         )
         assertTrue(result is ToolAuthorization.ApprovalRequired)
     }
+    @Test
+    fun approvalIsExpiredAtItsExactExpiryBoundary() {
+        val invocation = ToolInvocation("files.delete", """{"path":"draft.txt"}""")
+        val approval = ExactToolApproval(
+            invocation.toolName,
+            AgentExecutionPolicy.sha256(invocation.canonicalArguments),
+            now
+        )
+        assertTrue(
+            AgentExecutionPolicy.authorize(
+                ToolDescriptor(invocation.toolName, ToolRisk.DESTRUCTIVE),
+                invocation,
+                approval,
+                now
+            ) is ToolAuthorization.Denied
+        )
+    }
+
+    @Test
+    fun sensitiveApprovalCannotBeReusable() {
+        val invocation = ToolInvocation("device.send_message", """{"to":"contact","text":"hello"}""")
+        val reusable = ExactToolApproval(
+            invocation.toolName,
+            AgentExecutionPolicy.sha256(invocation.canonicalArguments),
+            now + 30_000,
+            singleUse = false
+        )
+        assertTrue(
+            AgentExecutionPolicy.authorize(
+                ToolDescriptor(invocation.toolName, ToolRisk.SENSITIVE),
+                invocation,
+                reusable,
+                now
+            ) is ToolAuthorization.Denied
+        )
+    }
+
+    @Test
+    fun malformedApprovalDigestIsDenied() {
+        val invocation = ToolInvocation("files.delete", """{"path":"draft.txt"}""")
+        val malformed = ExactToolApproval(
+            invocation.toolName,
+            "not-a-sha256",
+            now + 30_000
+        )
+        assertTrue(
+            AgentExecutionPolicy.authorize(
+                ToolDescriptor(invocation.toolName, ToolRisk.DESTRUCTIVE),
+                invocation,
+                malformed,
+                now
+            ) is ToolAuthorization.Denied
+        )
+    }
+
 }
