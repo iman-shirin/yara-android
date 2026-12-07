@@ -1,5 +1,18 @@
 # ROSHA — Validation Log
 
+## Build 342
+
+- Workflow: [Build Android APK #342](https://github.com/iman-shirin/yara-android/actions/runs/47913343841)
+- Commit built: `c680aea56eaaf4ad6994b03c7d573757ec0377f6`
+- Result: **success**
+- Gradle configuration, unit tests, test report verification, debug APK assembly and artifact upload: passed
+- Artifact: `Yara-Android-debug-342` (Artifact ID `16100743625`)
+- Extracted APK size: 43,624,586 bytes
+- APK SHA-256: `8fbe9c7bba46c93d3f64660a1dee97c826f7faf28b23debf6113db71e9e33dbb`
+- The extracted APK hash was independently recomputed and matched the workflow checksum file.
+
+Build 342 includes the first `YaraToolHost` integration for read-only memory, reminders and task operations. It predates the subsequent IO-dispatch and explicit memory-search command changes.
+
 ## Build 333
 
 - Workflow: [Build Android APK #333](https://github.com/iman-shirin/yara-android/actions/runs/47912869054)
