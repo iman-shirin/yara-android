@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -29,7 +30,21 @@ import java.util.concurrent.TimeUnit
  * Android's default TTS is deliberately not used: it can silently fall back
  * to an unrelated system language when Persian voice data is absent.
  */
-class YaraVoice(context: Context) {
+enum class SpeechRecognitionMode { ON_DEVICE, REMOTE, UNAVAILABLE }
+
+object YaraSpeechRecognitionPolicy {
+    fun select(apiLevel: Int, onDeviceAvailable: Boolean, remoteAllowed: Boolean): SpeechRecognitionMode =
+        when {
+            apiLevel >= 31 && onDeviceAvailable -> SpeechRecognitionMode.ON_DEVICE
+            remoteAllowed -> SpeechRecognitionMode.REMOTE
+            else -> SpeechRecognitionMode.UNAVAILABLE
+        }
+}
+
+class YaraVoice(
+    context: Context,
+    private val allowRemoteRecognition: () -> Boolean = { false }
+) {
     private val appContext = context.applicationContext
     private val worker = Executors.newSingleThreadExecutor()
     private val http = OkHttpClient.Builder()
@@ -49,12 +64,34 @@ class YaraVoice(context: Context) {
     var onMouthLevel: ((Float) -> Unit)? = null
 
     fun startListening() {
-        if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
-            onError?.invoke("سرویس تشخیص گفتار روی این دستگاه در دسترس نیست.")
+        stopListening()
+        val onDeviceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
+        val remoteAvailable = allowRemoteRecognition() && SpeechRecognizer.isRecognitionAvailable(appContext)
+        val mode = YaraSpeechRecognitionPolicy.select(
+            apiLevel = Build.VERSION.SDK_INT,
+            onDeviceAvailable = onDeviceAvailable,
+            remoteAllowed = remoteAvailable
+        )
+        if (mode == SpeechRecognitionMode.UNAVAILABLE) {
+            onError?.invoke("تشخیص گفتار آفلاین روی این دستگاه در دسترس نیست. برای استفاده از سرویس تشخیص گفتار راه‌دور، اجازهٔ آن را در تنظیمات فعال کن.")
             return
         }
-        stopListening()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(appContext).also { speech ->
+        val speechRecognizer = try {
+            when (mode) {
+                SpeechRecognitionMode.ON_DEVICE -> SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+                SpeechRecognitionMode.REMOTE -> SpeechRecognizer.createSpeechRecognizer(appContext)
+                SpeechRecognitionMode.UNAVAILABLE -> return
+            }
+        } catch (error: Exception) {
+            onError?.invoke("راه‌اندازی تشخیص گفتار ناموفق بود: " + (error.message ?: "خطای نامشخص"))
+            return
+        }
+        onStatus?.invoke(
+            if (mode == SpeechRecognitionMode.ON_DEVICE) "تشخیص گفتار روی دستگاه انجام می‌شود."
+            else "تشخیص گفتار راه‌دور فعال است؛ ممکن است صدا به سرویس بیرونی ارسال شود."
+        )
+        recognizer = speechRecognizer.also { speech ->
             speech.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) { onListeningChanged?.invoke(true) }
                 override fun onBeginningOfSpeech() = Unit
