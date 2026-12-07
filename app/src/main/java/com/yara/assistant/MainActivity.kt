@@ -301,6 +301,10 @@ class MainActivity : ComponentActivity() {
                                                         if (removed > 0) "$removed مورد از حافظه حذف شد."
                                                         else "مورد مطابقی در حافظه پیدا نشد."
                                                     }
+                                                    is YaraMemoryCommand.Search -> toolHost.runReadOnly(
+                                                        "memory.search",
+                                                        JSONObject().put("query", command.query)
+                                                    )
                                                     YaraMemoryCommand.List -> toolHost.runReadOnly("memory.list")
                                                     null -> when (val reminderCommand = YaraReminderCommandParser.parse(msg)) {
                                                         is YaraReminderCommand.Create -> {
