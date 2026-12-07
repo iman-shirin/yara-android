@@ -41,7 +41,7 @@ This register distinguishes working foundations from features that are only desi
 
 ### P1 — Avatar is not yet the requested 3D VRM character
 
-- `app/src/main/assets/yara_avatar.html` currently renders a hand-authored static SVG portrait.
+- `app/src/main/assets/yara_avatar.html` currently renders a hand-authored static SVG portrait. The hosting WebView is now restricted to local appassets resources, with network loads and external navigation blocked.
 - The page itself says the dedicated 3D model is not ready.
 - There is no verified VRM asset, Three.js/three-vrm runtime, rig, blink controller, viseme/lip-sync, or expression-state integration in this branch.
 
