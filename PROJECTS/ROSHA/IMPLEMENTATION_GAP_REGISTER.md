@@ -61,7 +61,7 @@ This register distinguishes working foundations from features that are only desi
 ### P2 — Provider registry and capability routing
 
 - Current providers are hard-coded to Groq, Gemini, OpenAI and a configurable OpenAI-compatible Private LM.
-- Private LM cleartext URLs are now limited to localhost, private IPv4/IPv6 ranges or `.local` hosts in debug builds; release builds require HTTPS. The request path revalidates stored legacy settings before sending credentials.
+- Private LM cleartext URLs are now limited to localhost, private IPv4/IPv6 ranges, Tailscale's shared-address range or `.local` hosts in debug builds; release builds require HTTPS. The request path revalidates stored legacy settings before sending credentials.
 - `YaraProviderRouter.suggestForTask` uses static task labels; it is not capability discovery and does not verify model support.
 - The provider request path assumes an OpenAI-compatible `/chat/completions` contract. Provider-specific adapters are needed before adding providers with materially different APIs.
 - The existing fallback/privacy gate is valuable and must remain in force. Cloud fallback from Private LM must never become implicit.
