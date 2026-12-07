@@ -38,7 +38,7 @@ object PrivateEndpointPolicy {
         if (bytes.size != 16) return false
         val loopback = bytes.dropLast(1).all { it == 0.toByte() } && bytes.last() == 1.toByte()
         val uniqueLocal = (bytes[0].toInt() and 0xfe) == 0xfc
-        val linkLocal = bytes[0].toInt() and 0xff == 0xfe &&
+        val linkLocal = (bytes[0].toInt() and 0xff) == 0xfe &&
             (bytes[1].toInt() and 0xc0) == 0x80
         return loopback || uniqueLocal || linkLocal
     }
