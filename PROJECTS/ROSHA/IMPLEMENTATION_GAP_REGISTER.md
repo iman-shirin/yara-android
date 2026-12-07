@@ -49,8 +49,8 @@ This register distinguishes working foundations from features that are only desi
 
 ### P1 — Agent orchestration and tool lifecycle
 
-- The current chat path in `MainActivity.kt` directly parses memory, reminder, task and web-search commands.
-- A new `YaraToolHost` now routes four existing read-only operations through the registry and dispatcher: `memory.list`, `memory.search`, `reminders.list`, and `tasks.list`.
+- The current chat path in `MainActivity.kt` parses memory, reminder and task commands; the four read-only list/search operations now pass through `YaraToolHost` and the dispatcher on `Dispatchers.IO`.
+- A new `YaraToolHost` now routes four read-only operations through the registry and dispatcher: `memory.list`, `memory.search`, `reminders.list`, and `tasks.list`. The Persian command `جستجو در حافظه: ...` exposes the memory-search tool directly to the user.
 - This is not yet a model-driven agent loop: the model cannot issue structured tool calls, and no write-capable tool is registered.
 - There is no unified planner/executor loop, structured tool-call parser, execution timeout policy, per-tool permission manifest, or durable audit trail.
 
