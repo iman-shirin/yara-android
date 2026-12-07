@@ -1,9 +1,14 @@
 package com.yara.assistant.core.agent
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicBoolean
 
 class AgentToolDispatcherTest {
     private class CountingTool(
@@ -59,4 +64,34 @@ class AgentToolDispatcherTest {
         assertTrue(result is AgentToolDispatchResult.Blocked)
         assertEquals(0, tool.calls)
     }
+    @Test
+    fun concurrentDispatchesCannotReuseOneSingleUseApproval() = runBlocking {
+        val tool = CountingTool(ToolDescriptor("files.delete", ToolRisk.DESTRUCTIVE))
+        val consumed = AtomicBoolean(false)
+        val dispatcher = AgentToolDispatcher(AgentToolRegistry(listOf(tool))) {
+            consumed.compareAndSet(false, true)
+        }
+        val invocation = ToolInvocation("files.delete", """{"path":"race.txt"}""")
+        val approval = ExactToolApproval(
+            invocation.toolName,
+            AgentExecutionPolicy.sha256(invocation.canonicalArguments),
+            expiresAtEpochMillis = 200
+        )
+
+        val results = coroutineScope {
+            listOf(
+                async(Dispatchers.Default) {
+                    dispatcher.dispatch(invocation, approval, nowEpochMillis = 100)
+                },
+                async(Dispatchers.Default) {
+                    dispatcher.dispatch(invocation, approval, nowEpochMillis = 100)
+                }
+            ).awaitAll()
+        }
+
+        assertEquals(1, results.count { it is AgentToolDispatchResult.Completed })
+        assertEquals(1, results.count { it is AgentToolDispatchResult.Blocked })
+        assertEquals(1, tool.calls)
+    }
+
 }
