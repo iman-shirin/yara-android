@@ -20,7 +20,11 @@ data class ToolDescriptor(
     val name: String,
     val risk: ToolRisk,
     /** Require approval even for a low-impact operation. */
-    val requiresExplicitApproval: Boolean = false
+    val requiresExplicitApproval: Boolean = false,
+    /** Human-readable capability description; never treat it as executable instructions. */
+    val description: String = "",
+    /** JSON Schema object for deterministic argument validation by the host/tool. */
+    val inputSchemaJson: String = """{"type":"object","additionalProperties":false,"properties":{}}"""
 )
 
 data class ToolInvocation(
