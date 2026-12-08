@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-08  
 **Target:** Android app, Kotlin + Jetpack Compose + WebView, Samsung Galaxy A52 / Android 14  
-**Decision:** Use `@pixiv/three-vrm` as the rendering foundation; use Open VRM Companion and AIRI as implementation references, not as whole-app replacements.
+**Decision:** Use `three@0.186.0` + `@pixiv/three-vrm@3.6.1` as the initial renderer pair, bundled locally; use companion projects as references, not whole-app replacements.
 
 ## Current branch finding
 
@@ -15,7 +15,7 @@ The current Android WebView uses `WebViewAssetLoader`, disables JavaScript, file
 | Candidate | Verified strengths | Limitations for ROSHA | Decision |
 |---|---|---|---|
 | [pixiv/three-vrm](https://github.com/pixiv/three-vrm) | Dedicated VRM loader for Three.js; MIT; version 3.6.1 reviewed; HTML usage documented with Three.js and GLTFLoader | Rendering library only; does not provide Yara's model, app UI, provider routing, or voice pipeline | **Adopt as the renderer dependency after bundling and Android WebView validation** |
-| [trisanap/open-vrm-companion](https://github.com/trisanap/open-vrm-companion) | MIT; working 3D VRM companion example; Three.js + three-vrm v3; emotion expressions, BVH animations, blink, gaze and mouth movement; README states mobile use with HTTPS/Tailscale | Python Flask backend and Groq/Tavily-oriented app architecture; not a native Android module; sample VRM and animation assets have separate licensing; agent file operations must not be copied as-is | **Use as a reference for animation/state behavior only** |
+| [trisanap/open-vrm-companion](https://github.com/trisanap/open-vrm-companion) | MIT; Three.js + three-vrm v3; emotion expressions, BVH animations, blink, gaze and mouth movement; README states mobile use with HTTPS/Tailscale | GitHub marks repository archived; Python Flask backend and Groq/Tavily-oriented architecture; sample VRM and animation assets have separate licensing; agent file operations must not be copied as-is | **Use as a static reference for animation/state behavior only** |
 | [moeru-ai/airi](https://github.com/moeru-ai/airi) | MIT root license; broad companion architecture; browser/mobile stages, VRM, Live2D, audio pipelines, plugin system, multi-provider support | Large Vue/TypeScript monorepo with a broad dependency graph; mobile Stage Pocket is not a drop-in Android renderer; subproject and asset licenses still need review | **Use for architecture and interaction ideas, not wholesale porting** |
 | [abdulyasir100/vrm-companion](https://github.com/abdulyasir100/vrm-companion) | Unity Android sample; UniVRM-based runtime loading, emotion blending, blink, idle motion and amplitude lip-sync; README targets Unity 2022.3.62f1 | Separate Unity application, not a Kotlin/WebView component; `Packages/manifest.json` includes Coplay/Unity-MCP and NativeWebSocket dependencies; README says MIT but no root LICENSE was found in the repository review, so application-source reuse rights remain unverified | **Architecture reference only; do not copy source until license is clarified** |
 | [jaymanh/open-companion](https://github.com/jaymanh/open-companion) | Godot 4.7 Android + VRM companion with chat, memory, voice and runtime model import | App source is PolyForm Noncommercial 1.0.0; bundled VRM models have separate personal/non-profit restrictions; not suitable for incorporation into a distributable/commercial YARA codebase | **Do not reuse code or bundled models; reference only if needed** |
@@ -23,7 +23,8 @@ The current Android WebView uses `WebViewAssetLoader`, disables JavaScript, file
 
 ## Licensing notes
 
-- `@pixiv/three-vrm` is MIT. Preserve the copyright and license notice when distributing it.
+- `@pixiv/three-vrm` is MIT. The reviewed package manifest reports version `3.6.1`, peer dependency `three >=0.137`, and its development dependency on Three.js `^0.186.0`. Pin the selected pair (`three@0.186.0` + `@pixiv/three-vrm@3.6.1`) in the Android asset build rather than tracking floating CDN versions. Preserve both MIT notices when distributing.
+- The current `pixiv/three-vrm` README documents local HTML usage with Three.js, GLTFLoader and VRMLoaderPlugin; this fits the existing WebView architecture, subject to on-device WebGL validation.
 - Open VRM Companion is MIT and is archived in GitHub repository metadata. Its README identifies the sample VRM as a VRoid Studio asset and says to bring a model whose license permits the intended use. Treat it as a static reference, not an actively maintained dependency.
 - Open VRM Companion's BVH files are derived from Mixamo and subject to Adobe's Mixamo terms; do not copy those animation files into ROSHA without a separate license review.
 - AIRI's root repository is MIT, but third-party resources and subprojects still require individual license checks.
@@ -35,7 +36,7 @@ The current Android WebView uses `WebViewAssetLoader`, disables JavaScript, file
 
 ### 1. Runtime
 
-- Pin compatible versions of Three.js and `@pixiv/three-vrm`; do not use unpinned CDN imports.
+- Pin `three@0.186.0` and `@pixiv/three-vrm@3.6.1` for the first prototype; do not use unpinned CDN imports. Re-evaluate the pair only through a deliberate dependency update and a fresh Android WebView test.
 - Bundle the runtime locally into Android assets (for example with Vite/esbuild) so avatar rendering works offline and does not fetch executable code from a CDN.
 - Start with `WebGLRenderer`, not WebGPU, for the Galaxy A52 compatibility baseline.
 - Load the approved Yara `.vrm` from the local asset path exposed by `WebViewAssetLoader`.
