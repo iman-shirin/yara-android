@@ -24,6 +24,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Persian ASR plus a dedicated offline Piper/Sherpa Persian voice.
@@ -55,6 +56,7 @@ class YaraVoice(
     @Volatile private var tts: OfflineTts? = null
     @Volatile private var activeTrack: AudioTrack? = null
     @Volatile private var released = false
+    private val speechGeneration = AtomicLong(0L)
 
     var onResult: ((String) -> Unit)? = null
     var onError: ((String) -> Unit)? = null
@@ -127,19 +129,24 @@ class YaraVoice(
 
     fun speak(text: String) {
         if (released || text.isBlank()) return
+        val generation = speechGeneration.incrementAndGet()
+        stopPlayback()
         worker.execute {
             try {
                 val engine = ensurePersianEngine()
-                if (released) return@execute
+                if (released || speechGeneration.get() != generation) return@execute
                 onStatus?.invoke("در حال تولید صدای فارسی…")
                 val audio = engine.generate(text)
+                if (released || speechGeneration.get() != generation) return@execute
                 if (audio.samples.isEmpty()) throw IllegalStateException("مدل صدای فارسی خروجی تولید نکرد.")
-                playPcm(audio.samples, audio.sampleRate)
+                playPcm(audio.samples, audio.sampleRate, generation)
             } catch (e: Exception) {
-                onSpeakingChanged?.invoke(false)
-                onError?.invoke("صدای فارسی آماده نشد: ${e.message ?: "خطای نامشخص"}")
+                if (!released && speechGeneration.get() == generation) {
+                    onSpeakingChanged?.invoke(false)
+                    onError?.invoke("صدای فارسی آماده نشد: ${e.message ?: "خطای نامشخص"}")
+                }
             } finally {
-                onStatus?.invoke("")
+                if (speechGeneration.get() == generation) onStatus?.invoke("")
             }
         }
     }
@@ -248,7 +255,8 @@ class YaraVoice(
         archive.delete()
     }
 
-    private fun playPcm(samples: FloatArray, sampleRate: Int) {
+    private fun playPcm(samples: FloatArray, sampleRate: Int, generation: Long) {
+        if (released || speechGeneration.get() != generation) return
         stopPlayback()
         val minBuffer = AudioTrack.getMinBufferSize(
             sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT
@@ -275,7 +283,7 @@ class YaraVoice(
         try {
             track.play()
             var offset = 0
-            while (offset < samples.size && !released && activeTrack === track) {
+            while (offset < samples.size && !released && speechGeneration.get() == generation && activeTrack === track) {
                 val requested = minOf(2048, samples.size - offset)
                 val written = track.write(samples, offset, requested, AudioTrack.WRITE_BLOCKING)
                 if (written < 0) throw IllegalStateException("پخش صدای فارسی با خطای AudioTrack روبه‌رو شد: $written")
@@ -311,12 +319,13 @@ class YaraVoice(
 
     /** Stops the currently playing Persian speech without cancelling microphone state. */
     fun stopSpeaking() {
+        speechGeneration.incrementAndGet()
         stopPlayback()
     }
 
     fun stop() {
         stopListening()
-        stopPlayback()
+        stopSpeaking()
     }
 
     private fun stopListening() {
