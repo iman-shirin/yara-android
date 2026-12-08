@@ -54,6 +54,7 @@ This register distinguishes working foundations from features that are only desi
 - A new `YaraToolHost` now routes four read-only operations through the registry and dispatcher: `memory.list`, `memory.search`, `reminders.list`, and `tasks.list`. The Persian command `جستجو در حافظه: ...` exposes the memory-search tool directly to the user.
 - Tool descriptors now carry human-readable descriptions and JSON input-schema metadata. Each implementation still validates its own arguments; metadata is not treated as a security boundary by itself.
 - The dispatcher now contains ordinary tool exceptions as a generic failed result and propagates coroutine cancellation rather than swallowing it.
+- Read-only tool results are capped at 12,000 characters, with an explicit truncation notice, to prevent large memory/task/reminder lists from overwhelming the conversation context.
 - This is not yet a model-driven agent loop: the model cannot issue structured tool calls, and no write-capable tool is registered.
 - There is no unified planner/executor loop, structured tool-call parser, execution timeout policy, per-tool permission manifest, or durable audit trail.
 
