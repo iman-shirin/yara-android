@@ -6,6 +6,7 @@ import com.yara.assistant.core.agent.AgentToolDispatcher
 import com.yara.assistant.core.agent.AgentToolDispatchResult
 import com.yara.assistant.core.agent.AgentToolRegistry
 import com.yara.assistant.core.agent.AgentToolResult
+import com.yara.assistant.core.agent.AgentToolOutputLimiter
 import com.yara.assistant.core.agent.ToolDescriptor
 import com.yara.assistant.core.agent.ToolInvocation
 import com.yara.assistant.core.agent.ToolRisk
@@ -36,7 +37,7 @@ class YaraToolHost(context: Context) {
                     } else {
                         memories.joinToString("\n") { "${it.id}. [${it.project}] ${it.content}" }
                     }
-                    return AgentToolResult(true, boundedOutput(output))
+                    return AgentToolResult(true, AgentToolOutputLimiter.limit(output))
                 }
             },
             object : AgentTool {
@@ -57,7 +58,7 @@ class YaraToolHost(context: Context) {
                     } else {
                         matches.joinToString("\n")
                     }
-                    return AgentToolResult(true, boundedOutput(output))
+                    return AgentToolResult(true, AgentToolOutputLimiter.limit(output))
                 }
             },
             object : AgentTool {
@@ -74,7 +75,7 @@ class YaraToolHost(context: Context) {
                             "${it.id}: ${it.title} — ${formatter.format(Date(it.dueAt))}"
                         }
                     }
-                    return AgentToolResult(true, boundedOutput(output))
+                    return AgentToolResult(true, AgentToolOutputLimiter.limit(output))
                 }
             },
             object : AgentTool {
@@ -95,7 +96,7 @@ class YaraToolHost(context: Context) {
                     } else {
                         tasks.joinToString("\n") { "${it.id}. ${it.title}" }
                     }
-                    return AgentToolResult(true, boundedOutput(output))
+                    return AgentToolResult(true, AgentToolOutputLimiter.limit(output))
                 }
             }
         )
@@ -131,17 +132,9 @@ class YaraToolHost(context: Context) {
             }
         }
 
-    private fun boundedOutput(value: String, limit: Int = MAX_TOOL_OUTPUT_CHARS): String =
-        if (value.length <= limit) value
-        else value.take(limit).trimEnd() + "\n… ادامه خروجی برای محدودماندن حجم ابزار نمایش داده نشد."
-
     private fun requireEmptyArguments(invocation: ToolInvocation) {
         val args = JSONObject(invocation.canonicalArguments)
         require(args.length() == 0) { "این ابزار آرگومان نمی‌پذیرد." }
-    }
-
-    private companion object {
-        const val MAX_TOOL_OUTPUT_CHARS = 12_000
     }
 
     private fun parseArguments(invocation: ToolInvocation, expectedKeys: Set<String>): JSONObject {
