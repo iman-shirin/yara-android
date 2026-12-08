@@ -36,7 +36,7 @@ class YaraToolHost(context: Context) {
                     } else {
                         memories.joinToString("\n") { "${it.id}. [${it.project}] ${it.content}" }
                     }
-                    return AgentToolResult(true, output)
+                    return AgentToolResult(true, boundedOutput(output))
                 }
             },
             object : AgentTool {
@@ -52,11 +52,12 @@ class YaraToolHost(context: Context) {
                     val query = args.getString("query").trim()
                     require(query.length in 2..240) { "عبارت جستجوی حافظه باید بین ۲ تا ۲۴۰ نویسه باشد." }
                     val matches = YaraMemoryStore(appContext).relevant(query, limit = 8)
-                    return AgentToolResult(
-                        true,
-                        if (matches.isEmpty()) "مورد مرتبطی در حافظه پیدا نشد."
-                        else matches.joinToString("\n")
-                    )
+                    val output = if (matches.isEmpty()) {
+                        "مورد مرتبطی در حافظه پیدا نشد."
+                    } else {
+                        matches.joinToString("\n")
+                    }
+                    return AgentToolResult(true, boundedOutput(output))
                 }
             },
             object : AgentTool {
@@ -130,9 +131,17 @@ class YaraToolHost(context: Context) {
             }
         }
 
+    private fun boundedOutput(value: String, limit: Int = MAX_TOOL_OUTPUT_CHARS): String =
+        if (value.length <= limit) value
+        else value.take(limit).trimEnd() + "\n… ادامه خروجی برای محدودماندن حجم ابزار نمایش داده نشد."
+
     private fun requireEmptyArguments(invocation: ToolInvocation) {
         val args = JSONObject(invocation.canonicalArguments)
         require(args.length() == 0) { "این ابزار آرگومان نمی‌پذیرد." }
+    }
+
+    private companion object {
+        const val MAX_TOOL_OUTPUT_CHARS = 12_000
     }
 
     private fun parseArguments(invocation: ToolInvocation, expectedKeys: Set<String>): JSONObject {
