@@ -70,13 +70,17 @@ class YaraTaskStore(context: Context) : SQLiteOpenHelper(
     fun add(title: String): Long {
         val clean = title.trim().replace(Regex("\\s+"), " ")
         require(clean.length in 2..300) { "عنوان کار باید بین ۲ تا ۳۰۰ نویسه باشد." }
-        val id = System.currentTimeMillis()
         val db = writableDatabase
         db.beginTransaction()
+        val id: Long
         try {
-            db.execSQL(
-                "INSERT INTO tasks(id,created_at,completed_at) VALUES(?,?,NULL)",
-                arrayOf(id, System.currentTimeMillis())
+            id = db.insertOrThrow(
+                "tasks",
+                null,
+                android.content.ContentValues().apply {
+                    put("created_at", System.currentTimeMillis())
+                    putNull("completed_at")
+                }
             )
             secrets.write("task_$id", clean)
             db.setTransactionSuccessful()
