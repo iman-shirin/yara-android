@@ -13,7 +13,7 @@
 - Candidate package configuration: `com.yara.assistant.candidate`, versionName `0.4.5-candidate`, versionCode `18`, minSdk 26, ARM64.
 - No physical-device install or runtime test has been performed yet.
 
-Build 401 is the latest verified artifact for the current branch head. The ZIP artifact itself is available for download from this conversation; it is a debug candidate, not a production release.
+Build 401 is the last verified artifact before the subsequent SQLite-generated task/reminder ID and cancellable Persian TTS changes. Those later changes are not yet represented by this APK; their CI runs are in progress. The ZIP artifact itself is available for download from this conversation; it is a debug candidate, not a production release.
 
 ## Build 399
 
