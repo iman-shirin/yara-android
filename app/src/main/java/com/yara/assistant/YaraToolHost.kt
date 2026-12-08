@@ -74,7 +74,7 @@ class YaraToolHost(context: Context) {
                             "${it.id}: ${it.title} — ${formatter.format(Date(it.dueAt))}"
                         }
                     }
-                    return AgentToolResult(true, output)
+                    return AgentToolResult(true, boundedOutput(output))
                 }
             },
             object : AgentTool {
@@ -95,7 +95,7 @@ class YaraToolHost(context: Context) {
                     } else {
                         tasks.joinToString("\n") { "${it.id}. ${it.title}" }
                     }
-                    return AgentToolResult(true, output)
+                    return AgentToolResult(true, boundedOutput(output))
                 }
             }
         )
