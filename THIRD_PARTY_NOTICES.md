@@ -1,15 +1,12 @@
-Yara Android 0.3.7 — Third-party asset and model notices
+# ROSHA — اطلاعیهٔ وابستگی‌های ثالث
 
-The generic third-party anime VRM previously included in debug builds was removed because it did not represent Yara's identity. The app currently uses its local 2D fallback; no 3D model or Three.js viewer is bundled.
+این فهرست فقط وابستگی‌های موجود در ماژول فعال `:rosha` را پوشش می‌دهد. هیچ مدل صوتی، فایل VRM، asset آواتار یا runtime شخص ثالثی در حال حاضر در برنامه بسته‌بندی نشده است.
 
-1) Persian speech synthesis
-- Runtime: sherpa-onnx v2.0.1 Android AAR, Apache License 2.0
-- Voice: vits-piper-fa_IR-amir-medium, converted Piper model
-- Model archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fa_IR-amir-medium.tar.bz2
-- Model card and samples: https://k2-fsa.github.io/sherpa/onnx/tts/all/Persian/vits-piper-fa_IR-amir-medium.html
-- Voice: fa_IR-amir-medium from rhasspy/piper-voices; its model card identifies the source speech dataset as CC0. The sherpa-onnx converted archive is used for Android inference.
-- The model is downloaded to app-private storage on first use; generated speech is processed locally.
+## وابستگی‌های مستقیم
 
-2) Web search HTML parser
-- Jsoup 1.18.3: MIT License — https://jsoup.org/license
-- Used to parse DuckDuckGo HTML result titles, snippets, and source links.
+- AndroidX Activity Compose — Apache License 2.0
+- AndroidX Compose UI و Material 3 — Apache License 2.0
+- AndroidX Lifecycle Runtime KTX — Apache License 2.0
+- JUnit 4 — Eclipse Public License 1.0
+
+نسخه‌های دقیق از طریق Gradle و BOM ثبت شده‌اند. پیش از افزودن هر وابستگی یا دارایی جدید، مجوز، وابستگی‌های گذرا، سیاست حریم خصوصی و امکان توزیع آن باید بررسی و در همین فایل ثبت شود.
