@@ -47,3 +47,17 @@ class AgentToolRegistry(tools: Collection<AgentTool>) {
         private val TOOL_NAME = Regex("[a-z][a-z0-9._-]{1,79}")
     }
 }
+
+
+/** Bounds tool output before it is added to a model or conversation context. */
+object AgentToolOutputLimiter {
+    const val DEFAULT_MAX_CHARS = 12_000
+    private const val TRUNCATION_NOTICE = "\\n… ادامه خروجی برای محدودماندن حجم ابزار نمایش داده نشد."
+
+    fun limit(value: String, maxChars: Int = DEFAULT_MAX_CHARS): String {
+        require(maxChars > 0) { "Maximum output length must be positive." }
+        if (value.length <= maxChars) return value
+        if (maxChars <= TRUNCATION_NOTICE.length) return value.take(maxChars)
+        return value.take(maxChars - TRUNCATION_NOTICE.length).trimEnd() + TRUNCATION_NOTICE
+    }
+}
