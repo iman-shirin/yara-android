@@ -1,5 +1,20 @@
 # ROSHA — Validation Log
 
+## Build 401
+
+- Workflow: [Build Android APK #401](https://github.com/iman-shirin/yara-android/actions/runs/47916672798)
+- Commit built: `eada8280b507a08acdcbe103a1868a5c22a0275e`
+- Result: **success**
+- Gradle configuration, unit tests, test report verification, debug APK assembly, SHA-256 verification and artifact upload: passed
+- Artifact: `Yara-Android-debug-401` (Artifact ID `16103571330`)
+- Extracted APK size: 43,624,702 bytes
+- APK SHA-256: `e8032e663e961012ca13f566181c26bd428705c8b5474112f1a506c44ed4967b`
+- The extracted APK hash was independently recomputed and matches the checksum file in the artifact.
+- Candidate package configuration: `com.yara.assistant.candidate`, versionName `0.4.5-candidate`, versionCode `18`, minSdk 26, ARM64.
+- No physical-device install or runtime test has been performed yet.
+
+Build 401 is the latest verified artifact for the current branch head. The ZIP artifact itself is available for download from this conversation; it is a debug candidate, not a production release.
+
 ## Build 399
 
 - Workflow: [Build Android APK #399](https://github.com/iman-shirin/yara-android/actions/runs/47916393437)
