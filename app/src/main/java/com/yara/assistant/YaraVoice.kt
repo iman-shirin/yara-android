@@ -66,6 +66,10 @@ class YaraVoice(
     var onMouthLevel: ((Float) -> Unit)? = null
 
     fun startListening() {
+        if (released) {
+            onError?.invoke("موتور صوتی آزاد شده است؛ برنامه را دوباره باز کن.")
+            return
+        }
         stopListening()
         val onDeviceAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
