@@ -118,7 +118,8 @@ class YaraTaskStore(context: Context) : SQLiteOpenHelper(
     }
 
     fun delete(id: Long): Boolean {
-        secrets.write("task_$id", "")
-        return writableDatabase.delete("tasks", "id=?", arrayOf(id.toString())) > 0
+        val deleted = writableDatabase.delete("tasks", "id=?", arrayOf(id.toString())) > 0
+        if (deleted) secrets.write("task_$id", "")
+        return deleted
     }
 }
