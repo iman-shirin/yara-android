@@ -1,6 +1,6 @@
 # ROSHA — 3D Avatar Runtime Evaluation
 
-**Review date:** 2026-12-07  
+**Review date:** 2026-12-08  
 **Target:** Android app, Kotlin + Jetpack Compose + WebView, Samsung Galaxy A52 / Android 14  
 **Decision:** Use `@pixiv/three-vrm` as the rendering foundation; use Open VRM Companion and AIRI as implementation references, not as whole-app replacements.
 
@@ -16,15 +16,19 @@ The current Android WebView uses `WebViewAssetLoader`, disables JavaScript, file
 |---|---|---|---|
 | [pixiv/three-vrm](https://github.com/pixiv/three-vrm) | Dedicated VRM loader for Three.js; MIT; version 3.6.1 reviewed; HTML usage documented with Three.js and GLTFLoader | Rendering library only; does not provide Yara's model, app UI, provider routing, or voice pipeline | **Adopt as the renderer dependency after bundling and Android WebView validation** |
 | [trisanap/open-vrm-companion](https://github.com/trisanap/open-vrm-companion) | MIT; working 3D VRM companion example; Three.js + three-vrm v3; emotion expressions, BVH animations, blink, gaze and mouth movement; README states mobile use with HTTPS/Tailscale | Python Flask backend and Groq/Tavily-oriented app architecture; not a native Android module; sample VRM and animation assets have separate licensing; agent file operations must not be copied as-is | **Use as a reference for animation/state behavior only** |
-| [moeru-ai/airi](https://github.com/moeru-ai/airi) | MIT main license; broad companion architecture; browser/WebView and mobile/PWA work; VRM, Live2D, audio pipelines, plugin system, multi-provider support | Large Vue/TypeScript monorepo; desktop-first features and native integrations; mobile Stage Pocket is experimental and documented with iOS commands; not a drop-in Android library | **Use for architecture and interaction ideas, not wholesale porting** |
+| [moeru-ai/airi](https://github.com/moeru-ai/airi) | MIT root license; broad companion architecture; browser/mobile stages, VRM, Live2D, audio pipelines, plugin system, multi-provider support | Large Vue/TypeScript monorepo with a broad dependency graph; mobile Stage Pocket is not a drop-in Android renderer; subproject and asset licenses still need review | **Use for architecture and interaction ideas, not wholesale porting** |
+| [abdulyasir100/vrm-companion](https://github.com/abdulyasir100/vrm-companion) | Unity Android sample; UniVRM-based runtime loading, emotion blending, blink, idle motion and amplitude lip-sync; README targets Unity 2022.3.62f1 | Separate Unity application, not a Kotlin/WebView component; `Packages/manifest.json` includes Coplay/Unity-MCP and NativeWebSocket dependencies; README says MIT but no root LICENSE was found in the repository review, so application-source reuse rights remain unverified | **Architecture reference only; do not copy source until license is clarified** |
+| [jaymanh/open-companion](https://github.com/jaymanh/open-companion) | Godot 4.7 Android + VRM companion with chat, memory, voice and runtime model import | App source is PolyForm Noncommercial 1.0.0; bundled VRM models have separate personal/non-profit restrictions; not suitable for incorporation into a distributable/commercial YARA codebase | **Do not reuse code or bundled models; reference only if needed** |
 | [moeru-ai/chat](https://github.com/moeru-ai/chat) | MIT; focused VRM/WebXR experience | Primarily VR/MR/WebXR; target devices are VR headsets, not Android phone integration | **Reference only** |
 
 ## Licensing notes
 
 - `@pixiv/three-vrm` is MIT. Preserve the copyright and license notice when distributing it.
-- Open VRM Companion is MIT, but its README identifies its sample VRM as a VRoid Studio asset and says to bring a model whose license permits the intended use.
+- Open VRM Companion is MIT and is archived in GitHub repository metadata. Its README identifies the sample VRM as a VRoid Studio asset and says to bring a model whose license permits the intended use. Treat it as a static reference, not an actively maintained dependency.
 - Open VRM Companion's BVH files are derived from Mixamo and subject to Adobe's Mixamo terms; do not copy those animation files into ROSHA without a separate license review.
 - AIRI's root repository is MIT, but third-party resources and subprojects still require individual license checks.
+- `abdulyasir100/vrm-companion` README claims MIT, but no root-level application license file was located during this review; only vendored package-level licenses were found. No application source is approved for reuse until the author clarifies the app license.
+- `jaymanh/open-companion` uses PolyForm Noncommercial 1.0.0 for app source and separately restricts its bundled avatar files; exclude it from any code or asset reuse plan.
 - No avatar model, BVH animation, or source code from these projects has been copied into ROSHA.
 
 ## Recommended Android implementation
