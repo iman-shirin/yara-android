@@ -92,13 +92,17 @@ class YaraReminderStore(context: Context) : SQLiteOpenHelper(
         val clean = title.trim().replace(Regex("\\s+"), " ")
         require(clean.length in 2..300) { "متن یادآوری باید بین ۲ تا ۳۰۰ نویسه باشد." }
         require(dueAt > System.currentTimeMillis()) { "زمان یادآوری باید در آینده باشد." }
-        val id = System.currentTimeMillis()
         val db = writableDatabase
         db.beginTransaction()
+        val id: Long
         try {
-            db.execSQL(
-                "INSERT INTO reminders(id,due_at,active) VALUES(?,?,1)",
-                arrayOf(id, dueAt)
+            id = db.insertOrThrow(
+                "reminders",
+                null,
+                android.content.ContentValues().apply {
+                    put("due_at", dueAt)
+                    put("active", 1)
+                }
             )
             secrets.write("reminder_$id", clean)
             db.setTransactionSuccessful()
