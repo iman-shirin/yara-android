@@ -137,8 +137,9 @@ class YaraReminderStore(context: Context) : SQLiteOpenHelper(
         }
 
     fun delete(id: Long): Boolean {
-        secrets.write("reminder_$id", "")
-        return writableDatabase.delete("reminders", "id=?", arrayOf(id.toString())) > 0
+        val deleted = writableDatabase.delete("reminders", "id=?", arrayOf(id.toString())) > 0
+        if (deleted) secrets.write("reminder_$id", "")
+        return deleted
     }
 
     fun markFired(id: Long) {
