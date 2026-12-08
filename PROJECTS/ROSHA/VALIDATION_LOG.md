@@ -1,5 +1,18 @@
 # ROSHA — Validation Log
 
+## Build 420
+
+- Workflow: [Build Android APK #420](https://github.com/iman-shirin/yara-android/actions/runs/47977421944)
+- Commit built: `8eff1ef8e2dac732e9267b601b237522d06b12a1`
+- Result: **success**
+- Gradle configuration, unit tests, test report verification, debug APK assembly, checksum generation and artifact upload: passed
+- Artifact: `Yara-Android-debug-420` (Artifact ID `16129898932`)
+- Extracted APK size: 43,624,702 bytes
+- APK SHA-256: `e58bf37d5fdc8992be0a168ba519e3ce202292876dfd4e816a97701afade66b3`
+- The extracted APK hash was independently recomputed and matches the checksum file in the artifact.
+
+Build 420 includes SQLite-generated task/reminder IDs, safer deletion ordering, and cancellable Persian TTS. It predates the shared read-only tool-output limiter and its focused tests.
+
 ## Build 401
 
 - Workflow: [Build Android APK #401](https://github.com/iman-shirin/yara-android/actions/runs/47916672798)
