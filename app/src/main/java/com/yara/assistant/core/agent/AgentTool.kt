@@ -52,7 +52,7 @@ class AgentToolRegistry(tools: Collection<AgentTool>) {
 /** Bounds tool output before it is added to a model or conversation context. */
 object AgentToolOutputLimiter {
     const val DEFAULT_MAX_CHARS = 12_000
-    private const val TRUNCATION_NOTICE = "\\n… ادامه خروجی برای محدودماندن حجم ابزار نمایش داده نشد."
+    private const val TRUNCATION_NOTICE = "\n… ادامه خروجی برای محدودماندن حجم ابزار نمایش داده نشد."
 
     fun limit(value: String, maxChars: Int = DEFAULT_MAX_CHARS): String {
         require(maxChars > 0) { "Maximum output length must be positive." }
