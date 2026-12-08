@@ -1,6 +1,6 @@
 # روشا — معماری اجرایی و تصمیم‌های اقتباس
 
-**وضعیت:** هستهٔ ابزار و سیاست مجوز پیاده‌سازی شده و CI نسخهٔ پایه موفق است؛ اتصال ابزارهای واقعی هنوز انجام نشده است. مسیر تشخیص گفتار نیز به حالت on-device-first با رضایت جداگانه برای مسیر راه‌دور تغییر کرده و در انتظار CI کامل است.
+**وضعیت:** هستهٔ ابزار و سیاست مجوز پیاده‌سازی شده؛ چهار ابزار فقط‌خواندنی به داده‌های واقعی وصل شده‌اند. تغییرات شناسه‌گذاری SQLite، لغو TTS و محدودسازی خروجی ابزار در CI هستند؛ نصب و آزمون روی دستگاه واقعی هنوز انجام نشده است.
 
 ## اصول معماری
 
@@ -29,7 +29,7 @@
 | Tool authorization | هنوز لایه سیاست یکپارچه و دقیق دیده نشد | هسته fail-closed با تأیید مقید به نام ابزار و آرگومان پیاده‌سازی شد؛ اتصال به اجرا و مصرف اتمیک مجوز باقی است |
 | Memory | SQLite + AES-GCM/Android Keystore؛ بازیابی واژگانی | حفظ رمزنگاری؛ افزودن retrieval رتبه‌بندی‌شده و ایندکس فقط روی متن رمزگشایی‌شده در حافظه |
 | Voice | Sherpa/Piper برای TTS؛ Android SpeechRecognizer برای STT | STT اکنون on-device-first است؛ مسیر راه‌دور فقط با opt-in صریح. حفظ TTS فارسی و آزمون دستگاه پیش از هر تعویض |
-| Avatar | WebView با SVG دوبعدی؛ VRM وجود ندارد | استفاده از `@pixiv/three-vrm` به‌عنوان renderer محلی WebGL؛ Open VRM Companion/AIRI فقط مرجع تعامل و انیمیشن؛ مدل VRM یارا جداگانه و با حفظ هویت هنری لازم است |
+| Avatar | WebView با SVG دوبعدی؛ VRM وجود ندارد | استفاده از `three@0.186.0` + `@pixiv/three-vrm@3.6.1` به‌عنوان renderer محلی WebGL؛ AIRI مرجع معماری، Open VRM Companion مرجع ایستا و archived؛ مدل VRM یارا جداگانه و با حفظ هویت هنری لازم است |
 | Android actions | یادآورها و فرمان‌های داخلی موجود | تعریف tool contract و تأیید هر عملیات حساس؛ استفاده محدود از الگوهای Aether |
 | Tests/CI | تست واحد و workflow ساخت APK موجود | تست‌های policy و build gate بدون continue-on-error برای تست‌ها |
 
@@ -37,7 +37,9 @@
 
 - [Aether](https://github.com/aether-aiagent/aether): معماری Agent، ابزارها، subagents، router و workspace. نیازمند جداسازی سیاست‌های پرخطر و بررسی سطح دسترسی.
 - [AIRI](https://github.com/moeru-ai/airi): companion، آواتار و تعامل زنده؛ باید سازگاری Android و مجوز تمام دارایی‌ها جداگانه بررسی شود.
-- [Open VRM Companion](https://github.com/trisanap/open-vrm-companion): مسیر فنی VRM/Three.js، expression و animation؛ مناسب مرجع کد، نه هسته اندروید.
+- [Open VRM Companion](https://github.com/trisanap/open-vrm-companion): نمونه MIT مبتنی بر Flask و Three.js؛ repository در GitHub archived است. فقط مرجع ایستای expression/animation، نه وابستگی runtime.
+- [VRM Companion (Unity)](https://github.com/abdulyasir100/vrm-companion): نمونه Unity Android با UniVRM و lip-sync؛ README ادعای MIT دارد اما root license فایل پیدا نشد، پس کد آن تا روشن‌شدن مجوز قابل اقتباس نیست.
+- [Open Companion](https://github.com/jaymanh/open-companion): Godot/Android/VRM؛ کد برنامه PolyForm Noncommercial و مدل‌های نمونه دارای محدودیت جداگانه‌اند؛ برای استفاده در محصول قابل توزیع کنار گذاشته شد.
 - [pixiv/three-vrm](https://github.com/pixiv/three-vrm): کتابخانه MIT برای بارگذاری VRM در Three.js؛ گزینه پیشنهادی برای renderer محلی WebView.
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx): مسیر گفتار محلی موجود در وابستگی‌های یارا؛ حفظ آن تا مقایسه عملی فارسی.
 
@@ -55,21 +57,23 @@
 - `AgentTool`: قرارداد مستقل ابزار و نتیجه اجرا.
 - `AgentToolRegistry`: ثبت immutable ابزارها، رد نام تکراری و lookup صریح.
 - `AgentToolDispatcher`: اجرای ابزار فقط پس از عبور از policy؛ برای مجوز یک‌بارمصرف، مصرف اتمیک توسط میزبان الزامی است.
-- `YaraToolHost`: چهار قابلیت فقط‌خواندنی موجود (`memory.list`, `memory.search`, `reminders.list`, `tasks.list`) را از مسیر dispatcher و `Dispatchers.IO` اجرا می‌کند؛ فرمان فارسی «جستجو در حافظه» نیز به ابزار جستجو متصل است. توصیف و JSON input schema به descriptorها اضافه شده است؛ خطاهای عادی ابزار به نتیجهٔ Failed تبدیل می‌شوند و cancellation منتشر می‌شود؛ هنوز هیچ ابزار نوشتنی یا ابزار انتخاب‌شده توسط مدل فعال نیست.
+- `YaraToolHost`: چهار قابلیت فقط‌خواندنی موجود (`memory.list`, `memory.search`, `reminders.list`, `tasks.list`) را از مسیر dispatcher و `Dispatchers.IO` اجرا می‌کند؛ فرمان فارسی «جستجو در حافظه» نیز به ابزار جستجو متصل است. توصیف و JSON input schema به descriptorها اضافه شده است؛ خطاهای عادی ابزار به نتیجهٔ Failed تبدیل می‌شوند و cancellation منتشر می‌شود؛ خروجی هر ابزار با helper مشترک به ۱۲٬۰۰۰ نویسه محدود می‌شود.
 - تست‌های واحد برای ابزار ناشناخته، ابزار تکراری، read-only، تأیید حساس، تطبیق آرگومان، انقضای مجوز و جلوگیری از اجرای دوباره مجوز یک‌بارمصرف اضافه شده‌اند.
 - چهار ابزار فقط‌خواندنی به داده‌های واقعی حافظه، یادآورها و کارها متصل شده‌اند؛ عملیات تغییردهنده داده یا دستگاه همچنان از مسیر AgentTool فعال نیست و UI تأیید معتبر وجود ندارد.
 - مجوزهای حساس اکنون باید تا زمان انقضا single-use باشند؛ زمان انقضا در لحظهٔ برابری نیز منقضی محسوب می‌شود و digest نامعتبر SHA-256 رد می‌شود.
 - تشخیص گفتار روی دستگاه در API 31+ اولویت دارد؛ استفاده از تشخیص راه‌دور پیش‌فرض خاموش است و تنها با opt-in در تنظیمات فعال می‌شود.
+- TTS فارسی با توکن نسل قابل‌لغو شده است؛ Stop تولید در حال انجام و پخش را باطل می‌کند و درخواست جدید، درخواست قدیمی صف‌شده را کنار می‌زند.
+- شناسه‌های task و reminder از SQLite تولید می‌شوند؛ حذف ابتدا رکورد DB را حذف می‌کند و سپس secret متناظر را پاک می‌کند تا شکست DB باعث حذف زودهنگام عنوان رمزگذاری‌شده نشود.
 
 ## موارد مسدود تا بررسی بعدی
 
-1. تکمیل CI برای آخرین تغییرات سیاست مجوز و تشخیص گفتار.
+1. تکمیل CI برای آخرین تغییرات شناسه‌گذاری ذخیره‌سازی، لغو TTS و محدودسازی خروجی ابزار.
 2. اتصال هسته ابزار به UI تأیید معتبر و approval store با مصرف اتمیک.
 3. طراحی Agent loop، tool schema validation، cancellation، timeout و audit log.
 4. طراحی provider registry با تست قرارداد برای APIهای غیر OpenAI-compatible.
 5. ساخت و آزمون renderer محلی Three.js/three-vrm؛ دریافت/تولید مدل VRM اختصاصی یارا همچنان وابسته به asset تأییدشده است.
 6. ارزیابی STT/TTS فارسی و آواتار روی دستگاه واقعی.
-6. بررسی مجوز دقیق هر وابستگی و asset قبل از استفاده یا توزیع.
+7. بررسی مجوز دقیق هر وابستگی و asset قبل از استفاده یا توزیع.
 
 ## قاعده انتشار
 
